@@ -273,8 +273,6 @@ class PillarboxExoPlayer internal constructor(
 
     /**
      * Replaces the [MediaMetadata] of the current media item with [mediaMetadata], without reloading it.
-     *
-     * @return Whether the [MediaMetadata] changed.
      */
     private fun updateCurrentMediaMetadata(mediaMetadata: MediaMetadata) {
         val mediaItem = currentMediaItem
@@ -286,10 +284,7 @@ class PillarboxExoPlayer internal constructor(
      * Applies [update] to the current media item without reloading it. The stream being played is never changed.
      */
     private fun applyUpdate(update: UpdatableMediaItem) {
-        val pillarboxMetadataChanged = update.pillarboxMetadata != currentPillarboxMetadata
-        if (pillarboxMetadataChanged) {
-            currentPillarboxMetadata = update.pillarboxMetadata
-        }
+        currentPillarboxMetadata = update.pillarboxMetadata
         updateCurrentMediaMetadata(update.mediaMetadata)
     }
 
