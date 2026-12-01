@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -27,6 +28,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.Player
@@ -48,8 +51,12 @@ import ch.srgssr.pillarbox.demo.ui.player.playlist.PlaylistView
 import ch.srgssr.pillarbox.demo.ui.player.settings.PlaybackSettingsContent
 import ch.srgssr.pillarbox.demo.ui.player.state.FullscreenButtonState
 import ch.srgssr.pillarbox.demo.ui.player.state.rememberFullscreenButtonState
+import ch.srgssr.pillarbox.demo.ui.showcases.layouts.ChapterList
 import ch.srgssr.pillarbox.player.PillarboxPlayer
+import ch.srgssr.pillarbox.player.currentPillarboxMetadataAsFlow
+import ch.srgssr.pillarbox.ui.extension.getCurrentChapterAsState
 import ch.srgssr.pillarbox.ui.state.PipManager
+import kotlinx.coroutines.flow.map
 
 /**
  * Demo player
@@ -58,6 +65,7 @@ import ch.srgssr.pillarbox.ui.state.PipManager
  * @param modifier The [Modifier] to be applied to the layout.
  * @param pipManager The [PipManager] to drive the Picture-in-Picture button with, or `null` to hide it.
  * @param displayPlaylist If it displays the playlist UI or not.
+ * @param displayChapters If it displays the chapters of the current media or not.
  * @param fullscreenButtonState The [FullscreenButtonState] driving the fullscreen button.
  */
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3Api::class)
@@ -67,6 +75,7 @@ fun DemoPlayerView(
     modifier: Modifier = Modifier,
     pipManager: PipManager? = null,
     displayPlaylist: Boolean = false,
+    displayChapters: Boolean = false,
     fullscreenButtonState: FullscreenButtonState = rememberFullscreenButtonState(),
 ) {
     val windowSizeClass = calculateWindowSizeClass(checkNotNull(LocalActivity.current))
@@ -96,6 +105,7 @@ fun DemoPlayerView(
                 }
             },
             displayPlaylist = displayPlaylist,
+            displayChapters = displayChapters,
             fullscreenButtonState = fullscreenButtonState,
         )
 
@@ -128,6 +138,7 @@ private fun PlayerContent(
     pipManager: PipManager?,
     onSettingsClick: () -> Unit,
     displayPlaylist: Boolean,
+    displayChapters: Boolean,
     fullscreenButtonState: FullscreenButtonState,
 ) {
     val shuffleButtonState = rememberShuffleButtonState(player)
@@ -200,7 +211,15 @@ private fun PlayerContent(
                 onSettingsClick = onSettingsClick,
             )
         }
-        if (displayPlaylist && showControls && !fullscreenButtonState.isInFullscreen) {
+        val showPanels = showControls && !fullscreenButtonState.isInFullscreen
+        CurrentChapterList(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp),
+            player = player,
+            visible = displayChapters && showPanels,
+        )
+        if (displayPlaylist && showPanels) {
             PlaylistView(
                 modifier = Modifier
                     .weight(1f)
@@ -209,5 +228,28 @@ private fun PlayerContent(
                 itemsLibrary = SamplesAll.playlist.items,
             )
         }
+    }
+}
+
+@Composable
+private fun CurrentChapterList(
+    player: PillarboxPlayer,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+) {
+    val chapters by remember(player) {
+        player.currentPillarboxMetadataAsFlow().map { it.chapters }
+    }.collectAsState(initial = player.currentPillarboxMetadata.chapters)
+    val currentChapter by player.getCurrentChapterAsState()
+
+    AnimatedVisibility(
+        modifier = modifier,
+        visible = visible && chapters.isNotEmpty(),
+    ) {
+        ChapterList(
+            chapters = chapters,
+            currentChapter = currentChapter,
+            onChapterClick = { player.seekTo(it.start) },
+        )
     }
 }

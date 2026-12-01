@@ -59,7 +59,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaMetadata
 import ch.srgssr.media.maestro.MediaRouteButton
-import ch.srgssr.pillarbox.demo.shared.data.DemoItem
 import ch.srgssr.pillarbox.demo.shared.data.samples.SamplesSRG
 import ch.srgssr.pillarbox.demo.ui.player.PlayerView
 import ch.srgssr.pillarbox.demo.ui.theme.PillarboxTheme
@@ -114,7 +113,7 @@ fun ChapterShowcase(modifier: Modifier = Modifier) {
         ) {
             ChapterList(
                 chapters = chapters,
-                demoItem = demoItem,
+                languageTag = demoItem.languageTag,
                 currentChapter = currentChapter,
                 onChapterClick = showCaseViewModel::chapterClicked,
             )
@@ -124,11 +123,20 @@ fun ChapterShowcase(modifier: Modifier = Modifier) {
 
 private const val CurrentItemOffset = -64
 
+/**
+ * Display [chapters] in a horizontal list, highlighting [currentChapter].
+ *
+ * @param chapters The [Chapter]s to display.
+ * @param modifier The [Modifier] to apply to this layout.
+ * @param languageTag The language tag of the chapter titles, if known.
+ * @param currentChapter The [Chapter] currently playing, if any.
+ * @param onChapterClick Called when a [Chapter] is clicked.
+ */
 @Composable
-private fun ChapterList(
+internal fun ChapterList(
     chapters: List<Chapter>,
-    demoItem: DemoItem,
     modifier: Modifier = Modifier,
+    languageTag: String? = null,
     currentChapter: Chapter? = null,
     onChapterClick: (Chapter) -> Unit = {}
 ) {
@@ -163,7 +171,7 @@ private fun ChapterList(
                         )
                     },
                 chapter = chapter,
-                demoItem = demoItem,
+                languageTag = languageTag,
                 active = currentChapter == chapter,
                 onClick = { onChapterClick(chapter) }
             )
@@ -175,7 +183,7 @@ private fun ChapterList(
 private fun ChapterItem(
     chapter: Chapter,
     active: Boolean,
-    demoItem: DemoItem,
+    languageTag: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -190,7 +198,7 @@ private fun ChapterItem(
         contentAlignment = Alignment.Center
     ) {
         val placeholder = rememberVectorPainter(image = Icons.Default.Image)
-        val localeList = demoItem.languageTag?.let { LocaleList(Locale(it)) }
+        val localeList = languageTag?.let { LocaleList(Locale(it)) }
 
         AsyncImage(
             model = chapter.mediaMetadata.artworkUri,
@@ -245,7 +253,7 @@ private fun ChapterItemPreview() {
                     .build()
             ),
             active = false,
-            demoItem = SamplesSRG.OnDemandHorizontalVideo,
+            languageTag = SamplesSRG.OnDemandHorizontalVideo.languageTag,
             onClick = {}
         )
     }

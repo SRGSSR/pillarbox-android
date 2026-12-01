@@ -42,7 +42,7 @@ fun ExamplesHome() {
     val playlists by examplesViewModel.contents.collectAsState()
 
     ListStreamView(playlists = playlists) {
-        SimplePlayerActivity.startActivity(context, it)
+        SimplePlayerActivity.startActivity(context, it, displayChapters = true)
     }
 }
 
