@@ -39,7 +39,7 @@ internal object ChapterAdapter {
         ilHost: IlHost = IlHost.PROD,
     ): List<TimeRangeChapter> {
         val mainChapter = mediaComposition.mainChapter
-        if (mainChapter.mediaType == MediaType.AUDIO || mainChapter.type != Type.EPISODE) return emptyList()
+        if (mainChapter.mediaType == MediaType.AUDIO) return emptyList()
         return mediaComposition.listChapter
             .asSequence()
             .filter {
