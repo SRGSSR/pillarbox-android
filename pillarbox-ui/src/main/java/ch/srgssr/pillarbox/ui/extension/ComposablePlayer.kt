@@ -280,16 +280,19 @@ fun Player.getAspectRatioAsState(defaultAspectRatio: Float): FloatState {
 }
 
 /**
- * Observe the [Player.isCurrentMediaItemLive] property as a [State].
+ * Observe whether the current [MediaItem] is an ongoing live stream as a [State].
  *
- * @return A [State] that represents whether the current [MediaItem] is a live stream.
+ * The current [MediaItem] is considered live while it [is a live stream][Player.isCurrentMediaItemLive] and
+ * [is dynamic][Player.isCurrentMediaItemDynamic], so the state becomes `false` when the live stream ends.
+ *
+ * @return A [State] that represents whether the current [MediaItem] is an ongoing live stream.
  */
 @Composable
 fun Player.isCurrentMediaItemLiveAsState(): State<Boolean> {
     val flow = remember(this) {
         isCurrentMediaItemLiveAsFlow()
     }
-    return flow.collectAsState(initial = isCurrentMediaItemLive)
+    return flow.collectAsState(initial = isCurrentMediaItemLive && isCurrentMediaItemDynamic)
 }
 
 /**

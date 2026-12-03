@@ -417,17 +417,21 @@ fun Player.playWhenReadyAsFlow(): Flow<Boolean> = callbackFlow {
 }
 
 /**
- * Collects whether the current media item [is a live stream][Player.isCurrentMediaItemLive] as a [Flow].
+ * Collects whether the current media item is a live stream that is still ongoing as a [Flow].
  *
- * @return A [Flow] emitting whether the current media item is a live stream.
+ * The current media item is considered live while it [is a live stream][Player.isCurrentMediaItemLive] and
+ * [is dynamic][Player.isCurrentMediaItemDynamic]. When a live stream ends (e.g. an HLS playlist gets the `EXT-X-ENDLIST` tag), it stays
+ * [live][Player.isCurrentMediaItemLive] for Media3, but it is no longer dynamic, so this flow emits `false`.
+ *
+ * @return A [Flow] emitting whether the current media item is an ongoing live stream.
  */
 fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
     val listener = object : Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            trySend(player.isCurrentMediaItemLive)
+            trySend(player.isCurrentMediaItemLive && player.isCurrentMediaItemDynamic)
         }
     }
-    trySend(isCurrentMediaItemLive)
+    trySend(isCurrentMediaItemLive && isCurrentMediaItemDynamic)
     addPlayerListener(this@isCurrentMediaItemLiveAsFlow, listener)
 }.distinctUntilChanged()
 
