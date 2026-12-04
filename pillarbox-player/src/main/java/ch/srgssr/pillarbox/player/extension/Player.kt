@@ -62,12 +62,15 @@ fun Player.setHandleAudioFocus(handleAudioFocus: Boolean) {
 /**
  * Checks if the current playback position is at the live edge of a live stream.
  *
+ * A live stream that has ended (e.g. an HLS playlist with the `EXT-X-ENDLIST` tag) is no longer [dynamic][Player.isCurrentMediaItemDynamic],
+ * so it has no live edge anymore.
+ *
  * @param positionMs The playback position, in milliseconds, to check.
  * @param window A [Window] to store the current window information.
  * @return Whether the playback position is at the live edge.
  */
 fun Player.isAtLiveEdge(positionMs: Long = currentPosition, window: Window = Window()): Boolean {
-    if (!isCurrentMediaItemLive) return false
+    if (!isCurrentMediaItemLive || !isCurrentMediaItemDynamic) return false
     currentTimeline.getWindow(currentMediaItemIndex, window)
     val offsetSeconds = when (val manifest = currentManifest) {
         is HlsManifest -> {
