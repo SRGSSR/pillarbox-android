@@ -417,11 +417,12 @@ fun Player.playWhenReadyAsFlow(): Flow<Boolean> = callbackFlow {
 }
 
 /**
- * Collects whether the current media item is a live stream as a [Flow].
+ * Collects whether the current media item [is a live stream][Player.isCurrentMediaItemLive] as a [Flow].
  *
- * This value is still `true` even if the livestream has ended.
+ * This value stays `true` after the live stream has ended. Use [isCurrentMediaItemOngoingLiveAsFlow] to know whether the live stream is still
+ * ongoing.
  *
- * @return A [Flow] emitting whether the current media item is an ongoing live stream.
+ * @return A [Flow] emitting whether the current media item is a live stream.
  */
 fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
     val listener = object : Listener {
@@ -434,11 +435,12 @@ fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
 }.distinctUntilChanged()
 
 /**
- * Collects whether the current media item is a live stream that is still being updated as a [Flow].
+ * Collects whether the current media item [is dynamic][Player.isCurrentMediaItemDynamic] as a [Flow].
  *
- * This is usually `true` for livestreams that are not yet ended. Note that this flag is also `true` for non-live streams in some cases.
+ * A media item is dynamic while its timeline can still change. This is usually the case for live streams that have not ended yet, but some
+ * non-live media items can be dynamic too.
  *
- * @return A [Flow] emitting whether the current media item is an ongoing live stream.
+ * @return A [Flow] emitting whether the current media item is dynamic.
  */
 fun Player.isCurrentMediaItemDynamicAsFlow(): Flow<Boolean> = callbackFlow {
     val listener = object : Listener {

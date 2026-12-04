@@ -282,8 +282,10 @@ fun Player.getAspectRatioAsState(defaultAspectRatio: Float): FloatState {
 }
 
 /**
- * Observe whether the current [MediaItem] is a live stream as a [State].
- * This value is still `true` even if the livestream has ended.
+ * Observe whether the current [MediaItem] [is a live stream][Player.isCurrentMediaItemLive] as a [State].
+ *
+ * This value stays `true` after the live stream has ended. Use [isCurrentMediaItemOngoingLiveAsState] to know whether the live stream is still
+ * ongoing.
  *
  * @return A [State] that represents whether the current [MediaItem] is a live stream.
  */
@@ -296,9 +298,10 @@ fun Player.isCurrentMediaItemLiveAsState(): State<Boolean> {
 }
 
 /**
- * Observe whether the current [MediaItem] is still being updated as a [State].
+ * Observe whether the current [MediaItem] [is dynamic][Player.isCurrentMediaItemDynamic] as a [State].
  *
- * This is usually `true` for livestreams that are not yet ended. Note that this flag is also `true` for non-live streams in some cases.
+ * A [MediaItem] is dynamic while its timeline can still change. This is usually the case for live streams that have not ended yet, but some
+ * non-live [MediaItem]s can be dynamic too.
  *
  * @return A [State] that represents whether the current [MediaItem] is dynamic.
  */
@@ -319,7 +322,7 @@ fun Player.isCurrentMediaItemDynamicAsState(): State<Boolean> {
  * @return A [State] that represents whether the current [MediaItem] is an ongoing live stream.
  */
 @Composable
-fun Player.isCurrentMediaItemOnGoingLiveAsState(): State<Boolean> {
+fun Player.isCurrentMediaItemOngoingLiveAsState(): State<Boolean> {
     val flow = remember(this) {
         isCurrentMediaItemOngoingLiveAsFlow()
     }

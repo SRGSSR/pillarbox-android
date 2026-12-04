@@ -37,7 +37,7 @@ import ch.srgssr.pillarbox.ui.ProgressTrackerState
 import ch.srgssr.pillarbox.ui.extension.availableCommandsAsState
 import ch.srgssr.pillarbox.ui.extension.currentBufferedPercentageAsState
 import ch.srgssr.pillarbox.ui.extension.durationAsState
-import ch.srgssr.pillarbox.ui.extension.isCurrentMediaItemOnGoingLiveAsState
+import ch.srgssr.pillarbox.ui.extension.isCurrentMediaItemOngoingLiveAsState
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.ZERO
@@ -93,7 +93,7 @@ fun PlayerTimeSlider(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.paddings.mini)
     ) {
-        val isLive by player.isCurrentMediaItemOnGoingLiveAsState()
+        val isLive by player.isCurrentMediaItemOngoingLiveAsState()
         val timePosition = if (isLive) player.getUnixTimeMs(currentProgress.inWholeMilliseconds, window) else C.TIME_UNSET
         // We choose to display local time only when it is live, but it is possible to have timestamp inside VoD.
         val positionLabel =
