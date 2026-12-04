@@ -65,7 +65,6 @@ import kotlinx.coroutines.flow.map
  * @param modifier The [Modifier] to be applied to the layout.
  * @param pipManager The [PipManager] to drive the Picture-in-Picture button with, or `null` to hide it.
  * @param displayPlaylist If it displays the playlist UI or not.
- * @param displayChapters If it displays the chapters of the current media or not.
  * @param fullscreenButtonState The [FullscreenButtonState] driving the fullscreen button.
  */
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3Api::class)
@@ -75,7 +74,6 @@ fun DemoPlayerView(
     modifier: Modifier = Modifier,
     pipManager: PipManager? = null,
     displayPlaylist: Boolean = false,
-    displayChapters: Boolean = false,
     fullscreenButtonState: FullscreenButtonState = rememberFullscreenButtonState(),
 ) {
     val windowSizeClass = calculateWindowSizeClass(checkNotNull(LocalActivity.current))
@@ -105,7 +103,6 @@ fun DemoPlayerView(
                 }
             },
             displayPlaylist = displayPlaylist,
-            displayChapters = displayChapters,
             fullscreenButtonState = fullscreenButtonState,
         )
 
@@ -138,7 +135,6 @@ private fun PlayerContent(
     pipManager: PipManager?,
     onSettingsClick: () -> Unit,
     displayPlaylist: Boolean,
-    displayChapters: Boolean,
     fullscreenButtonState: FullscreenButtonState,
 ) {
     val shuffleButtonState = rememberShuffleButtonState(player)
@@ -217,7 +213,7 @@ private fun PlayerContent(
                 .fillMaxWidth()
                 .height(160.dp),
             player = player,
-            visible = displayChapters && showPanels,
+            visible = showPanels,
         )
         if (displayPlaylist && showPanels) {
             PlaylistView(
