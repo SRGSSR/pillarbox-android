@@ -417,6 +417,40 @@ fun Player.playWhenReadyAsFlow(): Flow<Boolean> = callbackFlow {
 }
 
 /**
+ * Collects whether the current media item is a live stream as a [Flow].
+ *
+ * This value is still `true` even if the livestream has ended.
+ *
+ * @return A [Flow] emitting whether the current media item is an ongoing live stream.
+ */
+fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
+    val listener = object : Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            trySend(player.isCurrentMediaItemLive)
+        }
+    }
+    trySend(isCurrentMediaItemLive)
+    addPlayerListener(this@isCurrentMediaItemLiveAsFlow, listener)
+}.distinctUntilChanged()
+
+/**
+ * Collects whether the current media item is a live stream that is still being updated as a [Flow].
+ *
+ * This is usually `true` for livestreams that are not yet ended. Note that this flag is also `true` for non-live streams in some cases.
+ *
+ * @return A [Flow] emitting whether the current media item is an ongoing live stream.
+ */
+fun Player.isCurrentMediaItemDynamicAsFlow(): Flow<Boolean> = callbackFlow {
+    val listener = object : Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            trySend(player.isCurrentMediaItemDynamic)
+        }
+    }
+    trySend(isCurrentMediaItemDynamic)
+    addPlayerListener(this@isCurrentMediaItemDynamicAsFlow, listener)
+}.distinctUntilChanged()
+
+/**
  * Collects whether the current media item is a live stream that is still ongoing as a [Flow].
  *
  * The current media item is considered live while it [is a live stream][Player.isCurrentMediaItemLive] and
@@ -425,14 +459,14 @@ fun Player.playWhenReadyAsFlow(): Flow<Boolean> = callbackFlow {
  *
  * @return A [Flow] emitting whether the current media item is an ongoing live stream.
  */
-fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
+fun Player.isCurrentMediaItemOngoingLiveAsFlow(): Flow<Boolean> = callbackFlow {
     val listener = object : Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             trySend(player.isCurrentMediaItemLive && player.isCurrentMediaItemDynamic)
         }
     }
     trySend(isCurrentMediaItemLive && isCurrentMediaItemDynamic)
-    addPlayerListener(this@isCurrentMediaItemLiveAsFlow, listener)
+    addPlayerListener(this@isCurrentMediaItemOngoingLiveAsFlow, listener)
 }.distinctUntilChanged()
 
 /**
