@@ -44,7 +44,6 @@ class SimplePlayerActivity : ComponentActivity() {
 
     private val playerViewModel by viewModels<SimplePlayerViewModel>()
     private val layoutStyle by lazy { intent.getIntExtra(ARG_LAYOUT, LAYOUT_PLAYLIST) }
-    private val displayChapters by lazy { intent.getBooleanExtra(ARG_DISPLAY_CHAPTERS, false) }
 
     private fun readIntent(intent: Intent) {
         val playlist = IntentCompat.getSerializableExtra(intent, ARG_PLAYLIST, Playlist::class.java)
@@ -85,7 +84,6 @@ class SimplePlayerActivity : ComponentActivity() {
             player = player,
             pipManager = pipManager,
             displayPlaylist = layoutStyle == LAYOUT_PLAYLIST,
-            displayChapters = displayChapters,
             fullscreenButtonState = fullscreenButtonState,
         )
     }
@@ -113,7 +111,6 @@ class SimplePlayerActivity : ComponentActivity() {
     companion object {
         private const val ARG_PLAYLIST = "ARG_PLAYLIST"
         private const val ARG_LAYOUT = "ARG_LAYOUT"
-        private const val ARG_DISPLAY_CHAPTERS = "ARG_DISPLAY_CHAPTERS"
         private const val LAYOUT_SIMPLE = 1
         private const val LAYOUT_PLAYLIST = 0
 
@@ -122,14 +119,12 @@ class SimplePlayerActivity : ComponentActivity() {
          *
          * @param context The [Context] used to start the activity.
          * @param playlist The [Playlist] to play.
-         * @param displayChapters Whether to display the chapters of the current media below the player.
          */
-        fun startActivity(context: Context, playlist: Playlist, displayChapters: Boolean = false) {
+        fun startActivity(context: Context, playlist: Playlist) {
             val layoutStyle: Int = if (playlist.items.isEmpty() || playlist.items.size > 1) LAYOUT_PLAYLIST else LAYOUT_SIMPLE
             val intent = Intent(context, SimplePlayerActivity::class.java)
             intent.putExtra(ARG_PLAYLIST, playlist)
             intent.putExtra(ARG_LAYOUT, layoutStyle)
-            intent.putExtra(ARG_DISPLAY_CHAPTERS, displayChapters)
             context.startActivity(intent)
         }
 
@@ -138,10 +133,9 @@ class SimplePlayerActivity : ComponentActivity() {
          *
          * @param context The [Context] used to start the activity.
          * @param item The [DemoItem] to play.
-         * @param displayChapters Whether to display the chapters of the current media below the player.
          */
-        fun startActivity(context: Context, item: DemoItem, displayChapters: Boolean = false) {
-            startActivity(context, Playlist("UniqueItem", listOf(item), "en-CH"), displayChapters)
+        fun startActivity(context: Context, item: DemoItem) {
+            startActivity(context, Playlist("UniqueItem", listOf(item), "en-CH"))
         }
     }
 }
