@@ -51,7 +51,6 @@ import ch.srgssr.pillarbox.demo.ui.player.playlist.PlaylistView
 import ch.srgssr.pillarbox.demo.ui.player.settings.PlaybackSettingsContent
 import ch.srgssr.pillarbox.demo.ui.player.state.FullscreenButtonState
 import ch.srgssr.pillarbox.demo.ui.player.state.rememberFullscreenButtonState
-import ch.srgssr.pillarbox.demo.ui.showcases.layouts.ChapterList
 import ch.srgssr.pillarbox.player.PillarboxPlayer
 import ch.srgssr.pillarbox.player.currentPillarboxMetadataAsFlow
 import ch.srgssr.pillarbox.ui.extension.getCurrentChapterAsState

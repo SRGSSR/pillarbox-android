@@ -2,33 +2,26 @@
  * Copyright (c) SRG SSR. All rights reserved.
  * License information is available from the LICENSE file.
  */
-package ch.srgssr.pillarbox.demo.ui.showcases.layouts
+package ch.srgssr.pillarbox.demo.ui.player
 
-import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
@@ -53,73 +45,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaMetadata
-import ch.srgssr.media.maestro.MediaRouteButton
 import ch.srgssr.pillarbox.demo.shared.data.samples.SamplesSRG
-import ch.srgssr.pillarbox.demo.ui.player.PlayerView
 import ch.srgssr.pillarbox.demo.ui.theme.PillarboxTheme
 import ch.srgssr.pillarbox.demo.ui.theme.paddings
 import ch.srgssr.pillarbox.player.asset.timeRange.Chapter
 import coil3.compose.AsyncImage
 import kotlin.time.Duration.Companion.minutes
-
-/**
- * Chapter showcase
- * - Display a chapter list below the player.
- *
- * @param modifier The [Modifier] to apply to this layout.
- */
-@Composable
-fun ChapterShowcase(modifier: Modifier = Modifier) {
-    val showCaseViewModel: ChaptersShowcaseViewModel = viewModel()
-    val demoItem = showCaseViewModel.demoItem
-    val chapters by showCaseViewModel.chapters.collectAsState()
-    val currentChapter by showCaseViewModel.currentChapter.collectAsState()
-    val configuration = LocalConfiguration.current
-    Column(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(color = Color.Black),
-        ) {
-            PlayerView(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                player = showCaseViewModel.player,
-                progressTracker = showCaseViewModel.progressTracker
-            )
-            MediaRouteButton(
-                modifier = Modifier.align(Alignment.TopEnd),
-                routeSelector = showCaseViewModel.routeSelector,
-                colors = IconButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color.Transparent,
-                    disabledContentColor = Color.White,
-                ),
-            )
-        }
-
-        AnimatedVisibility(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp),
-            visible = chapters.isNotEmpty() && configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        ) {
-            ChapterList(
-                chapters = chapters,
-                languageTag = demoItem.languageTag,
-                currentChapter = currentChapter,
-                onChapterClick = showCaseViewModel::chapterClicked,
-            )
-        }
-    }
-}
 
 private const val CurrentItemOffset = -64
 
