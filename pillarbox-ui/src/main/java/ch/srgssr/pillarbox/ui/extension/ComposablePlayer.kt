@@ -35,6 +35,7 @@ import ch.srgssr.pillarbox.player.currentPositionAsFlow
 import ch.srgssr.pillarbox.player.durationAsFlow
 import ch.srgssr.pillarbox.player.extension.getCurrentMediaItems
 import ch.srgssr.pillarbox.player.extension.getPlaybackSpeed
+import ch.srgssr.pillarbox.player.extension.isCurrentMediaItemOngoingLive
 import ch.srgssr.pillarbox.player.getAspectRatioAsFlow
 import ch.srgssr.pillarbox.player.getCurrentChapterAsFlow
 import ch.srgssr.pillarbox.player.getCurrentMediaItemIndexAsFlow
@@ -326,7 +327,7 @@ fun Player.isCurrentMediaItemOngoingLiveAsState(): State<Boolean> {
     val flow = remember(this) {
         isCurrentMediaItemOngoingLiveAsFlow()
     }
-    return flow.collectAsState(initial = isCurrentMediaItemLive && isCurrentMediaItemDynamic)
+    return flow.collectAsState(initial = isCurrentMediaItemOngoingLive)
 }
 
 /**

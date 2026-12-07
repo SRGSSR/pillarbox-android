@@ -25,6 +25,7 @@ import ch.srgssr.pillarbox.player.asset.timeRange.Credit
 import ch.srgssr.pillarbox.player.extension.computeAspectRatioOrNull
 import ch.srgssr.pillarbox.player.extension.getCurrentMediaItems
 import ch.srgssr.pillarbox.player.extension.getPlaybackSpeed
+import ch.srgssr.pillarbox.player.extension.isCurrentMediaItemOngoingLive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
@@ -464,10 +465,10 @@ fun Player.isCurrentMediaItemDynamicAsFlow(): Flow<Boolean> = callbackFlow {
 fun Player.isCurrentMediaItemOngoingLiveAsFlow(): Flow<Boolean> = callbackFlow {
     val listener = object : Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            trySend(player.isCurrentMediaItemLive && player.isCurrentMediaItemDynamic)
+            trySend(player.isCurrentMediaItemOngoingLive)
         }
     }
-    trySend(isCurrentMediaItemLive && isCurrentMediaItemDynamic)
+    trySend(isCurrentMediaItemOngoingLive)
     addPlayerListener(this@isCurrentMediaItemOngoingLiveAsFlow, listener)
 }.distinctUntilChanged()
 
