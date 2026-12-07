@@ -70,7 +70,8 @@ fun Player.setHandleAudioFocus(handleAudioFocus: Boolean) {
  * @return Whether the playback position is at the live edge.
  */
 fun Player.isAtLiveEdge(positionMs: Long = currentPosition, window: Window = Window()): Boolean {
-    if (!isCurrentMediaItemLive || !isCurrentMediaItemDynamic) return false
+    val isCurrentMediaItemLiveAndOngoing = isCurrentMediaItemLive && isCurrentMediaItemDynamic
+    if (!isCurrentMediaItemLiveAndOngoing) return false
     currentTimeline.getWindow(currentMediaItemIndex, window)
     val offsetSeconds = when (val manifest = currentManifest) {
         is HlsManifest -> {
