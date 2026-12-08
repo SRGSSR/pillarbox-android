@@ -26,7 +26,6 @@ import ch.srgssr.pillarbox.core.business.integrationlayer.data.Drm
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaComposition
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaCompositionResponse
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.Resource
-import ch.srgssr.pillarbox.core.business.integrationlayer.data.Type
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlUrl.Companion.toIlUrl
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.MediaCompositionService
 import ch.srgssr.pillarbox.core.business.tracker.SRGEventLoggerTracker
@@ -86,8 +85,8 @@ const val MimeTypeSrg = "${MimeTypes.BASE_TYPE_APPLICATION}/srg-ssr"
 /**
  * An [AssetLoader] responsible for loading SRG assets.
  *
- * For scheduled livestreams, the [Asset.updateFlow] reloads the media composition every 30 seconds while the item is playing, so that changes of the
- * blocked segments, chapters, credits and metadata are applied to the item being played. The stream URL is not updated.
+ * For DVR resources ([Resource.dvr]), the [Asset.updateFlow] reloads the media composition every 30 seconds while the item is playing,
+ * so that changes of the blocked segments, chapters, credits and metadata are applied to the item being played. The stream URL is not updated.
  *
  * To create an instance of this class, use the [SRGAssetLoader] builder function:
  *
@@ -136,7 +135,7 @@ class SRGAssetLoader internal constructor(
     override suspend fun loadAsset(mediaItem: MediaItem): Asset {
         val content = loadContent(mediaItem)
         val updateFlow: Flow<UpdatableMediaItem>? =
-            if (content.chapter.type == Type.SCHEDULED_LIVESTREAM) {
+            if (content.resource.dvr) {
                 createUpdateFlow(mediaItem)
             } else {
                 null
@@ -214,13 +213,17 @@ class SRGAssetLoader internal constructor(
             .build()
         val contentMediaSource = mediaSourceFactory.createMediaSource(loadingMediaItem)
         val mediaSource = chapter.spriteSheet?.let {
-            MergingMediaSource(contentMediaSource, SpriteSheetMediaSource(it, loadingMediaItem, spriteSheetLoader, spriteSheetLoaderCoroutineContext))
+            MergingMediaSource(
+                contentMediaSource,
+                SpriteSheetMediaSource(it, loadingMediaItem, spriteSheetLoader, spriteSheetLoaderCoroutineContext)
+            )
         } ?: contentMediaSource
         val ilHost = localConfiguration.uri.toIlUrl().host
 
         return LoadedContent(
             mediaComposition = result,
             chapter = chapter,
+            resource = resource,
             responseHeaders = resultWithHeaders.headers,
             mediaSource = mediaSource,
             trackerData = trackerData,
@@ -245,6 +248,7 @@ class SRGAssetLoader internal constructor(
     private class LoadedContent(
         val mediaComposition: MediaComposition,
         val chapter: Chapter,
+        val resource: Resource,
         val responseHeaders: Map<String, List<String>>,
         val mediaSource: MediaSource,
         val trackerData: MutableMediaItemTrackerData,

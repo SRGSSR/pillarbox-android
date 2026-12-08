@@ -239,14 +239,14 @@ class SRGAssetLoaderTest {
     }
 
     @Test
-    fun `asset without update flow when not a scheduled livestream`() = runTest {
+    fun `asset without update flow when the resource is not DVR`() = runTest {
         val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_HLS_RESOURCE))
 
         assertNull(asset.updateFlow)
     }
 
     @Test
-    fun `asset with update flow for a scheduled livestream`() = runTest {
+    fun `asset with update flow when the resource is DVR`() = runTest {
         val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_SCHEDULED_LIVESTREAM))
         val updateFlow = assertNotNull(asset.updateFlow)
 
@@ -422,7 +422,7 @@ class SRGAssetLoaderTest {
                     val chapter = Chapter(
                         urn = urn,
                         title = "Scheduled livestream",
-                        listResource = listOf(createResource(Resource.Type.HLS)),
+                        listResource = listOf(createResource(Resource.Type.HLS, dvr = true)),
                         imageUrl = DUMMY_IMAGE_URL,
                         mediaType = MediaType.VIDEO,
                         type = Type.SCHEDULED_LIVESTREAM,
@@ -541,8 +541,8 @@ class SRGAssetLoaderTest {
                 )
             }
 
-            fun createResource(type: Resource.Type): Resource {
-                return Resource(url = "", type = type)
+            fun createResource(type: Resource.Type, dvr: Boolean = false): Resource {
+                return Resource(url = "", type = type, dvr = dvr)
             }
         }
     }
