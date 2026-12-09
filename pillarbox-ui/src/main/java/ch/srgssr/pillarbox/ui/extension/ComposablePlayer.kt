@@ -35,6 +35,7 @@ import ch.srgssr.pillarbox.player.currentPositionAsFlow
 import ch.srgssr.pillarbox.player.durationAsFlow
 import ch.srgssr.pillarbox.player.extension.getCurrentMediaItems
 import ch.srgssr.pillarbox.player.extension.getPlaybackSpeed
+import ch.srgssr.pillarbox.player.extension.isCurrentMediaItemOngoingLive
 import ch.srgssr.pillarbox.player.getAspectRatioAsFlow
 import ch.srgssr.pillarbox.player.getCurrentChapterAsFlow
 import ch.srgssr.pillarbox.player.getCurrentMediaItemIndexAsFlow
@@ -42,7 +43,9 @@ import ch.srgssr.pillarbox.player.getCurrentMediaItemsAsFlow
 import ch.srgssr.pillarbox.player.getDeviceInfoAsFlow
 import ch.srgssr.pillarbox.player.getPlaybackSpeedAsFlow
 import ch.srgssr.pillarbox.player.getVolumeAsFlow
+import ch.srgssr.pillarbox.player.isCurrentMediaItemDynamicAsFlow
 import ch.srgssr.pillarbox.player.isCurrentMediaItemLiveAsFlow
+import ch.srgssr.pillarbox.player.isCurrentMediaItemOngoingLiveAsFlow
 import ch.srgssr.pillarbox.player.isDeviceMutedAsFlow
 import ch.srgssr.pillarbox.player.isPlayingAsFlow
 import ch.srgssr.pillarbox.player.mediaItemCountAsFlow
@@ -280,7 +283,10 @@ fun Player.getAspectRatioAsState(defaultAspectRatio: Float): FloatState {
 }
 
 /**
- * Observe the [Player.isCurrentMediaItemLive] property as a [State].
+ * Observe whether the current [MediaItem] [is a live stream][Player.isCurrentMediaItemLive] as a [State].
+ *
+ * This value stays `true` after the live stream has ended. Use [isCurrentMediaItemOngoingLiveAsState] to know whether the live stream is still
+ * ongoing.
  *
  * @return A [State] that represents whether the current [MediaItem] is a live stream.
  */
@@ -290,6 +296,38 @@ fun Player.isCurrentMediaItemLiveAsState(): State<Boolean> {
         isCurrentMediaItemLiveAsFlow()
     }
     return flow.collectAsState(initial = isCurrentMediaItemLive)
+}
+
+/**
+ * Observe whether the current [MediaItem] [is dynamic][Player.isCurrentMediaItemDynamic] as a [State].
+ *
+ * A [MediaItem] is dynamic while its timeline can still change. This is usually the case for live streams that have not ended yet, but some
+ * non-live [MediaItem]s can be dynamic too.
+ *
+ * @return A [State] that represents whether the current [MediaItem] is dynamic.
+ */
+@Composable
+fun Player.isCurrentMediaItemDynamicAsState(): State<Boolean> {
+    val flow = remember(this) {
+        isCurrentMediaItemDynamicAsFlow()
+    }
+    return flow.collectAsState(initial = isCurrentMediaItemDynamic)
+}
+
+/**
+ * Observe whether the current [MediaItem] is an ongoing live stream as a [State].
+ *
+ * The current [MediaItem] is considered live while it [is a live stream][Player.isCurrentMediaItemLive] and
+ * [is dynamic][Player.isCurrentMediaItemDynamic], so the state becomes `false` when the live stream ends.
+ *
+ * @return A [State] that represents whether the current [MediaItem] is an ongoing live stream.
+ */
+@Composable
+fun Player.isCurrentMediaItemOngoingLiveAsState(): State<Boolean> {
+    val flow = remember(this) {
+        isCurrentMediaItemOngoingLiveAsFlow()
+    }
+    return flow.collectAsState(initial = isCurrentMediaItemOngoingLive)
 }
 
 /**
