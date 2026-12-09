@@ -26,6 +26,7 @@ import ch.srgssr.pillarbox.core.business.integrationlayer.data.Drm
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaComposition
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaCompositionResponse
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.Resource
+import ch.srgssr.pillarbox.core.business.integrationlayer.data.Type
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlUrl.Companion.toIlUrl
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.MediaCompositionService
 import ch.srgssr.pillarbox.core.business.tracker.SRGEventLoggerTracker
@@ -85,8 +86,9 @@ const val MimeTypeSrg = "${MimeTypes.BASE_TYPE_APPLICATION}/srg-ssr"
 /**
  * An [AssetLoader] responsible for loading SRG assets.
  *
- * For DVR resources ([Resource.dvr]), the [Asset.updateFlow] reloads the media composition every 30 seconds while the item is playing,
- * so that changes of the blocked segments, chapters, credits and metadata are applied to the item being played. The stream URL is not updated.
+ * For scheduled livestreams, and for episodes whose resource is still a DVR ([Resource.dvr]), the [Asset.updateFlow] reloads the media
+ * composition every 30 seconds while the item is playing, so that changes of the blocked segments, chapters, credits and metadata are applied
+ * to the item being played. The stream URL is not updated.
  *
  * To create an instance of this class, use the [SRGAssetLoader] builder function:
  *
@@ -135,7 +137,7 @@ class SRGAssetLoader internal constructor(
     override suspend fun loadAsset(mediaItem: MediaItem): Asset {
         val content = loadContent(mediaItem)
         val updateFlow: Flow<UpdatableMediaItem>? =
-            if (content.resource.dvr) {
+            if (content.shouldUpdatePeriodically) {
                 createUpdateFlow(mediaItem)
             } else {
                 null
@@ -253,7 +255,19 @@ class SRGAssetLoader internal constructor(
         val mediaSource: MediaSource,
         val trackerData: MutableMediaItemTrackerData,
         val pillarboxMetadata: PillarboxMetadata,
-    )
+    ) {
+        /**
+         * Whether the media composition should be reloaded periodically while the content is playing.
+         */
+        val shouldUpdatePeriodically: Boolean
+            get() = when (chapter.type) {
+                Type.SCHEDULED_LIVESTREAM -> true
+                // A scheduled livestream ends as an episode. Its resource may remain a DVR for a short while, in which case
+                // we apply the same rule as the scheduled livestream.
+                Type.EPISODE -> resource.dvr
+                else -> false
+            }
+    }
 
     private fun fillDrmConfiguration(resource: Resource): MediaItem.DrmConfiguration? {
         val drm = resource.drmList?.find { it.type == Drm.Type.WIDEVINE }

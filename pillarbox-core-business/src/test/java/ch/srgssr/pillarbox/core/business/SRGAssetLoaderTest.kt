@@ -239,14 +239,28 @@ class SRGAssetLoaderTest {
     }
 
     @Test
-    fun `asset without update flow when the resource is not DVR`() = runTest {
+    fun `asset without update flow for an episode without DVR`() = runTest {
         val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_HLS_RESOURCE))
 
         assertNull(asset.updateFlow)
     }
 
     @Test
-    fun `asset with update flow when the resource is DVR`() = runTest {
+    fun `asset with update flow for an episode with DVR`() = runTest {
+        val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_EPISODE_DVR))
+
+        assertNotNull(asset.updateFlow)
+    }
+
+    @Test
+    fun `asset without update flow for a livestream with DVR`() = runTest {
+        val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_LIVESTREAM_DVR))
+
+        assertNull(asset.updateFlow)
+    }
+
+    @Test
+    fun `asset with update flow for a scheduled livestream without DVR`() = runTest {
         val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_SCHEDULED_LIVESTREAM))
         val updateFlow = assertNotNull(asset.updateFlow)
 
@@ -308,6 +322,7 @@ class SRGAssetLoaderTest {
             }
         }
 
+        @Suppress("CyclomaticComplexMethod")
         private fun fetchMediaCompositionInternal(uri: Uri): Result<MediaComposition> {
             return when (val urn = uri.lastPathSegment) {
                 URN_NO_RESOURCES -> Result.success(createMediaComposition(urn, null))
@@ -422,7 +437,7 @@ class SRGAssetLoaderTest {
                     val chapter = Chapter(
                         urn = urn,
                         title = "Scheduled livestream",
-                        listResource = listOf(createResource(Resource.Type.HLS, dvr = true)),
+                        listResource = listOf(createResource(Resource.Type.HLS)),
                         imageUrl = DUMMY_IMAGE_URL,
                         mediaType = MediaType.VIDEO,
                         type = Type.SCHEDULED_LIVESTREAM,
@@ -430,6 +445,12 @@ class SRGAssetLoaderTest {
                     )
                     Result.success(MediaComposition(chapterUrn = urn, listChapter = listOf(chapter)))
                 }
+
+                URN_EPISODE_DVR -> Result.success(createMediaComposition(urn, listOf(createResource(Resource.Type.HLS, dvr = true))))
+
+                URN_LIVESTREAM_DVR -> Result.success(
+                    createMediaComposition(urn, listOf(createResource(Resource.Type.HLS, dvr = true)), type = Type.LIVESTREAM)
+                )
 
                 else -> Result.failure(IllegalArgumentException("No resource found"))
             }
@@ -449,6 +470,8 @@ class SRGAssetLoaderTest {
             const val URN_WITH_COMSCORE = "urn:rts:video:comscore"
             const val URN_WITH_COMMANDERS_ACT = "urn:rts:audio:commandersact"
             const val URN_SCHEDULED_LIVESTREAM = "urn:rts:video:scheduled_livestream"
+            const val URN_EPISODE_DVR = "urn:rts:video:episode_dvr"
+            const val URN_LIVESTREAM_DVR = "urn:rts:video:livestream_dvr"
             val SEGMENT_1 = Segment(
                 urn = "s1",
                 title = "title",
@@ -525,7 +548,7 @@ class SRGAssetLoaderTest {
                 "x-tracing-id" to listOf("6aa3b3d7-30fb693928bc20d5555f4552"),
             )
 
-            fun createMediaComposition(urn: String, listResource: List<Resource>?): MediaComposition {
+            fun createMediaComposition(urn: String, listResource: List<Resource>?, type: Type = Type.EPISODE): MediaComposition {
                 return MediaComposition(
                     urn,
                     listOf(
@@ -535,7 +558,7 @@ class SRGAssetLoaderTest {
                             listResource = listResource,
                             imageUrl = DUMMY_IMAGE_URL,
                             mediaType = MediaType.VIDEO,
-                            type = Type.EPISODE,
+                            type = type,
                         )
                     )
                 )
