@@ -107,7 +107,6 @@ fun ShowcasesHome(navController: NavController) {
         val layoutDestinations = listOf(
             stringResource(R.string.simple_player) to NavigationRoutes.SimplePlayer,
             stringResource(R.string.story) to NavigationRoutes.Story,
-            stringResource(R.string.chapters) to NavigationRoutes.Chapters,
             stringResource(R.string.thumbnail) to NavigationRoutes.ThumbnailShowcase,
         )
         val miscDestinations = listOf(

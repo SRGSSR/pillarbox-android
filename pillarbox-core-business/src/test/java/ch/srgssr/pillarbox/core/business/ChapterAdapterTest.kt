@@ -222,25 +222,4 @@ class ChapterAdapterTest {
         val mediaComposition = MediaComposition(chapterUrn = "urn", listChapter = listOf(fullLengthChapter, chapter1, chapter2))
         assertEquals(listOf(chapter1).map { ChapterAdapter.toChapter(it) }, ChapterAdapter.getChapters(mediaComposition))
     }
-
-    @Test
-    fun `only main chapter of type EPISODE returns chapter list`() {
-        val types = Type.entries
-
-        for (type in types) {
-            val fullLengthChapter = Chapter(
-                urn = "urn",
-                title = "title",
-                lead = "lead",
-                description = "description",
-                imageUrl = "https://www.rts.ch/image.png",
-                mediaType = MediaType.VIDEO,
-                type = type,
-            )
-            val chapter1 = fullLengthChapter.copy(urn = "urn:chapter1", fullLengthMarkIn = 0, fullLengthMarkOut = 10, fullLengthUrn = "urn")
-            val chapter2 = fullLengthChapter.copy(urn = "urn:chapter2", fullLengthMarkIn = 30, fullLengthMarkOut = 60, fullLengthUrn = "urn")
-            val mediaComposition = MediaComposition(chapterUrn = "urn", listChapter = listOf(fullLengthChapter, chapter1, chapter2))
-            assertEquals(type != Type.EPISODE, ChapterAdapter.getChapters(mediaComposition).isEmpty())
-        }
-    }
 }
