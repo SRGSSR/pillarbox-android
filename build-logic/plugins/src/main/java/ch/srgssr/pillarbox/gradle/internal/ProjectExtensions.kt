@@ -18,7 +18,11 @@ internal val Project.libs: VersionCatalog
 
 internal fun Project.configureAndroidModule(extension: CommonExtension) = with(extension) {
     namespace = "ch.srgssr.pillarbox." + name.removePrefix("pillarbox-").replace('-', '.')
-    compileSdk = AppConfig.compileSdk
+    compileSdk {
+        version = release(AppConfig.compileSdk) {
+            minorApiLevel = AppConfig.compileSdkMinor
+        }
+    }
 
     configureJava()
     configureBuildFeatures()
