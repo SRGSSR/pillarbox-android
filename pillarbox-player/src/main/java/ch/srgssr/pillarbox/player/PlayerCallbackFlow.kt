@@ -25,6 +25,7 @@ import ch.srgssr.pillarbox.player.asset.timeRange.Credit
 import ch.srgssr.pillarbox.player.extension.computeAspectRatioOrNull
 import ch.srgssr.pillarbox.player.extension.getCurrentMediaItems
 import ch.srgssr.pillarbox.player.extension.getPlaybackSpeed
+import ch.srgssr.pillarbox.player.extension.isCurrentMediaItemOngoingLive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
@@ -419,6 +420,9 @@ fun Player.playWhenReadyAsFlow(): Flow<Boolean> = callbackFlow {
 /**
  * Collects whether the current media item [is a live stream][Player.isCurrentMediaItemLive] as a [Flow].
  *
+ * This value stays `true` after the live stream has ended. Use [isCurrentMediaItemOngoingLiveAsFlow] to know whether the live stream is still
+ * ongoing.
+ *
  * @return A [Flow] emitting whether the current media item is a live stream.
  */
 fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
@@ -429,6 +433,43 @@ fun Player.isCurrentMediaItemLiveAsFlow(): Flow<Boolean> = callbackFlow {
     }
     trySend(isCurrentMediaItemLive)
     addPlayerListener(this@isCurrentMediaItemLiveAsFlow, listener)
+}.distinctUntilChanged()
+
+/**
+ * Collects whether the current media item [is dynamic][Player.isCurrentMediaItemDynamic] as a [Flow].
+ *
+ * A media item is dynamic while its timeline can still change. This is usually the case for live streams that have not ended yet, but some
+ * non-live media items can be dynamic too.
+ *
+ * @return A [Flow] emitting whether the current media item is dynamic.
+ */
+fun Player.isCurrentMediaItemDynamicAsFlow(): Flow<Boolean> = callbackFlow {
+    val listener = object : Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            trySend(player.isCurrentMediaItemDynamic)
+        }
+    }
+    trySend(isCurrentMediaItemDynamic)
+    addPlayerListener(this@isCurrentMediaItemDynamicAsFlow, listener)
+}.distinctUntilChanged()
+
+/**
+ * Collects whether the current media item is a live stream that is still ongoing as a [Flow].
+ *
+ * The current media item is considered live while it [is a live stream][Player.isCurrentMediaItemLive] and
+ * [is dynamic][Player.isCurrentMediaItemDynamic]. When a live stream ends (e.g. an HLS playlist gets the `EXT-X-ENDLIST` tag), it stays
+ * [live][Player.isCurrentMediaItemLive] for Media3, but it is no longer dynamic, so this flow emits `false`.
+ *
+ * @return A [Flow] emitting whether the current media item is an ongoing live stream.
+ */
+fun Player.isCurrentMediaItemOngoingLiveAsFlow(): Flow<Boolean> = callbackFlow {
+    val listener = object : Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            trySend(player.isCurrentMediaItemOngoingLive)
+        }
+    }
+    trySend(isCurrentMediaItemOngoingLive)
+    addPlayerListener(this@isCurrentMediaItemOngoingLiveAsFlow, listener)
 }.distinctUntilChanged()
 
 /**

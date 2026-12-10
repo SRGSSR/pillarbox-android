@@ -60,14 +60,27 @@ fun Player.setHandleAudioFocus(handleAudioFocus: Boolean) {
 }
 
 /**
+ * Whether the current media item is a live stream that is still ongoing.
+ *
+ * The current media item is considered ongoing live while it [is a live stream][Player.isCurrentMediaItemLive] and
+ * [is dynamic][Player.isCurrentMediaItemDynamic]. When a live stream ends (e.g. an HLS playlist gets the `EXT-X-ENDLIST` tag), it stays
+ * [live][Player.isCurrentMediaItemLive] for Media3, but it is no longer dynamic.
+ */
+val Player.isCurrentMediaItemOngoingLive: Boolean
+    get() = isCurrentMediaItemLive && isCurrentMediaItemDynamic
+
+/**
  * Checks if the current playback position is at the live edge of a live stream.
+ *
+ * A live stream that has ended (e.g. an HLS playlist with the `EXT-X-ENDLIST` tag) is no longer [dynamic][Player.isCurrentMediaItemDynamic],
+ * so it has no live edge anymore.
  *
  * @param positionMs The playback position, in milliseconds, to check.
  * @param window A [Window] to store the current window information.
  * @return Whether the playback position is at the live edge.
  */
 fun Player.isAtLiveEdge(positionMs: Long = currentPosition, window: Window = Window()): Boolean {
-    if (!isCurrentMediaItemLive) return false
+    if (!isCurrentMediaItemOngoingLive) return false
     currentTimeline.getWindow(currentMediaItemIndex, window)
     val offsetSeconds = when (val manifest = currentManifest) {
         is HlsManifest -> {

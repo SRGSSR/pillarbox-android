@@ -13,7 +13,6 @@ import ch.srgssr.pillarbox.demo.shared.ui.NavigationRoutes
 import ch.srgssr.pillarbox.demo.ui.showcases.integrations.ExoPlayerShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.integrations.Media3ComposeSample
 import ch.srgssr.pillarbox.demo.ui.showcases.integrations.cast.CastShowcase
-import ch.srgssr.pillarbox.demo.ui.showcases.layouts.ChapterShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.layouts.SimpleLayoutShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.layouts.StoryLayoutShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.layouts.thumbnail.ThumbnailView
@@ -69,9 +68,6 @@ fun NavGraphBuilder.showcasesNavGraph(navController: NavController) {
     }
     composable<NavigationRoutes.Video360>(DemoPageView("Video 360°", Levels)) {
         SphericalSurfaceShowcase()
-    }
-    composable<NavigationRoutes.Chapters>(DemoPageView("Chapters", Levels)) {
-        ChapterShowcase()
     }
     composable<NavigationRoutes.CountdownShowcase>(DemoPageView("CountdownShowcase", Levels)) {
         ContentNotYetAvailable()

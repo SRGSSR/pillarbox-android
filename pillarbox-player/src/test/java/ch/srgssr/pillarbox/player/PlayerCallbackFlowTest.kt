@@ -8,6 +8,8 @@ import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.test.utils.FakeMediaSource
+import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
@@ -123,6 +125,130 @@ class PlayerCallbackFlowTest {
     }
 
     @Test
+    fun `is current media item live as flow, ended live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = true, isDynamic = false))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemLiveAsFlow().test {
+            assertTrue(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item dynamic as flow, no media item`() = runTest {
+        player.isCurrentMediaItemDynamicAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item dynamic as flow, vod`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = false, isDynamic = false))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemDynamicAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item dynamic as flow, ongoing live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = true, isDynamic = true))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemDynamicAsFlow().test {
+            assertTrue(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item dynamic as flow, ended live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = true, isDynamic = false))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemDynamicAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item dynamic as flow, dynamic non live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = false, isDynamic = true))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemDynamicAsFlow().test {
+            assertTrue(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item ongoing live as flow, no media item`() = runTest {
+        player.isCurrentMediaItemOngoingLiveAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item ongoing live as flow, vod`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = false, isDynamic = false))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemOngoingLiveAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item ongoing live as flow, ongoing live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = true, isDynamic = true))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemOngoingLiveAsFlow().test {
+            assertTrue(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item ongoing live as flow, ended live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = true, isDynamic = false))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemOngoingLiveAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `is current media item ongoing live as flow, dynamic non live`() = runTest {
+        player.setMediaSource(createFakeMediaSource(isLive = false, isDynamic = true))
+
+        TestPlayerRunHelper.runUntilTimelineChanged(player)
+
+        player.isCurrentMediaItemOngoingLiveAsFlow().test {
+            assertFalse(awaitItem())
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
     fun `get current default position as flow, no media item`() = runTest {
         player.getCurrentDefaultPositionAsFlow().test {
             assertEquals(C.TIME_UNSET, awaitItem())
@@ -202,6 +328,14 @@ class PlayerCallbackFlowTest {
             assertFalse(awaitItem())
             ensureAllEventsConsumed()
         }
+    }
+
+    private fun createFakeMediaSource(isLive: Boolean, isDynamic: Boolean): FakeMediaSource {
+        val window = FakeTimeline.TimelineWindowDefinition.Builder()
+            .setLive(isLive)
+            .setDynamic(isDynamic)
+            .build()
+        return FakeMediaSource(FakeTimeline(window))
     }
 
     private companion object {
