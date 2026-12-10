@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
  * @property type The type of the resource.
  * @property tokenType The type of token required to access the resource.
  * @property drmList A list of DRM configurations for the resource, if applicable.
+ * @property dvr Whether the resource supports DVR (timeshift).
  * @property comScoreAnalyticsLabels Labels for ComScore analytics.
  * @property analyticsLabels Labels for Commanders Act analytics.
  */
@@ -23,6 +24,7 @@ data class Resource(
     @SerialName("streaming") val type: Type,
     val tokenType: TokenType = TokenType.NONE,
     val drmList: List<Drm>? = null,
+    val dvr: Boolean = false,
     @SerialName("analyticsData")
     override val comScoreAnalyticsLabels: Map<String, String>? = null,
     @SerialName("analyticsMetadata")
