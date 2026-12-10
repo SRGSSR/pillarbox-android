@@ -39,6 +39,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.runner.RunWith
+import java.io.IOException
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -238,14 +239,28 @@ class SRGAssetLoaderTest {
     }
 
     @Test
-    fun `asset without update flow when not a scheduled livestream`() = runTest {
+    fun `asset without update flow for an episode without DVR`() = runTest {
         val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_HLS_RESOURCE))
 
         assertNull(asset.updateFlow)
     }
 
     @Test
-    fun `asset with update flow for a scheduled livestream`() = runTest {
+    fun `asset with update flow for an episode with DVR`() = runTest {
+        val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_EPISODE_DVR))
+
+        assertNotNull(asset.updateFlow)
+    }
+
+    @Test
+    fun `asset without update flow for a livestream with DVR`() = runTest {
+        val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_LIVESTREAM_DVR))
+
+        assertNull(asset.updateFlow)
+    }
+
+    @Test
+    fun `asset with update flow for a scheduled livestream without DVR`() = runTest {
         val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_SCHEDULED_LIVESTREAM))
         val updateFlow = assertNotNull(asset.updateFlow)
 
@@ -271,6 +286,34 @@ class SRGAssetLoaderTest {
         assertEquals(60_000L, currentTime - startTime)
     }
 
+    @Test
+    fun `update flow skips a failed refresh`() = runTest {
+        var fetchCount = 0
+        val failingFirstRefreshService = object : MediaCompositionService {
+            override suspend fun fetchMediaComposition(uri: Uri): Result<MediaCompositionResponse> {
+                fetchCount++
+                // The first call loads the asset, the second one is the first refresh
+                return if (fetchCount == 2) {
+                    Result.failure(IOException("Network error"))
+                } else {
+                    mediaCompositionService.fetchMediaComposition(uri)
+                }
+            }
+        }
+        val assetLoader = SRGAssetLoader(ApplicationProvider.getApplicationContext()) {
+            mediaCompositionService(failingFirstRefreshService)
+        }
+        val asset = assetLoader.loadAsset(SRGMediaItem(DummyMediaCompositionProvider.URN_SCHEDULED_LIVESTREAM))
+        val updateFlow = assertNotNull(asset.updateFlow)
+        val startTime = currentTime
+
+        val update = updateFlow.first()
+
+        assertEquals(60_000L, currentTime - startTime)
+        assertEquals(3, fetchCount)
+        assertEquals(asset.pillarboxMetadata, update.pillarboxMetadata)
+    }
+
     internal class DummyMediaCompositionProvider : MediaCompositionService {
 
         override suspend fun fetchMediaComposition(uri: Uri): Result<MediaCompositionResponse> {
@@ -279,6 +322,7 @@ class SRGAssetLoaderTest {
             }
         }
 
+        @Suppress("CyclomaticComplexMethod")
         private fun fetchMediaCompositionInternal(uri: Uri): Result<MediaComposition> {
             return when (val urn = uri.lastPathSegment) {
                 URN_NO_RESOURCES -> Result.success(createMediaComposition(urn, null))
@@ -402,6 +446,12 @@ class SRGAssetLoaderTest {
                     Result.success(MediaComposition(chapterUrn = urn, listChapter = listOf(chapter)))
                 }
 
+                URN_EPISODE_DVR -> Result.success(createMediaComposition(urn, listOf(createResource(Resource.Type.HLS, dvr = true))))
+
+                URN_LIVESTREAM_DVR -> Result.success(
+                    createMediaComposition(urn, listOf(createResource(Resource.Type.HLS, dvr = true)), type = Type.LIVESTREAM)
+                )
+
                 else -> Result.failure(IllegalArgumentException("No resource found"))
             }
         }
@@ -420,6 +470,8 @@ class SRGAssetLoaderTest {
             const val URN_WITH_COMSCORE = "urn:rts:video:comscore"
             const val URN_WITH_COMMANDERS_ACT = "urn:rts:audio:commandersact"
             const val URN_SCHEDULED_LIVESTREAM = "urn:rts:video:scheduled_livestream"
+            const val URN_EPISODE_DVR = "urn:rts:video:episode_dvr"
+            const val URN_LIVESTREAM_DVR = "urn:rts:video:livestream_dvr"
             val SEGMENT_1 = Segment(
                 urn = "s1",
                 title = "title",
@@ -496,7 +548,7 @@ class SRGAssetLoaderTest {
                 "x-tracing-id" to listOf("6aa3b3d7-30fb693928bc20d5555f4552"),
             )
 
-            fun createMediaComposition(urn: String, listResource: List<Resource>?): MediaComposition {
+            fun createMediaComposition(urn: String, listResource: List<Resource>?, type: Type = Type.EPISODE): MediaComposition {
                 return MediaComposition(
                     urn,
                     listOf(
@@ -506,14 +558,14 @@ class SRGAssetLoaderTest {
                             listResource = listResource,
                             imageUrl = DUMMY_IMAGE_URL,
                             mediaType = MediaType.VIDEO,
-                            type = Type.EPISODE,
+                            type = type,
                         )
                     )
                 )
             }
 
-            fun createResource(type: Resource.Type): Resource {
-                return Resource(url = "", type = type)
+            fun createResource(type: Resource.Type, dvr: Boolean = false): Resource {
+                return Resource(url = "", type = type, dvr = dvr)
             }
         }
     }

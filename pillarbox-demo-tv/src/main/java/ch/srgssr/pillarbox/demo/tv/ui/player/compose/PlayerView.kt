@@ -78,7 +78,7 @@ import ch.srgssr.pillarbox.ui.extension.currentBufferedPercentageAsState
 import ch.srgssr.pillarbox.ui.extension.currentMediaMetadataAsState
 import ch.srgssr.pillarbox.ui.extension.durationAsState
 import ch.srgssr.pillarbox.ui.extension.getCurrentChapterAsState
-import ch.srgssr.pillarbox.ui.extension.isCurrentMediaItemLiveAsState
+import ch.srgssr.pillarbox.ui.extension.isCurrentMediaItemOngoingLiveAsState
 import ch.srgssr.pillarbox.ui.extension.isPlayingAsState
 import ch.srgssr.pillarbox.ui.extension.playerErrorAsState
 import ch.srgssr.pillarbox.ui.state.rememberCreditState
@@ -342,7 +342,7 @@ private fun PlayerTimeRow(
     val formatter = duration.getFormatter()
     var compactMode by remember { mutableStateOf(true) }
 
-    val isLive by player.isCurrentMediaItemLiveAsState()
+    val isLive by player.isCurrentMediaItemOngoingLiveAsState()
     val timePosition = if (isLive) player.getUnixTimeMs(currentProgress.inWholeMilliseconds, window) else C.TIME_UNSET
     val positionLabel = when (timePosition) {
         C.TIME_UNSET -> formatter(currentProgress)

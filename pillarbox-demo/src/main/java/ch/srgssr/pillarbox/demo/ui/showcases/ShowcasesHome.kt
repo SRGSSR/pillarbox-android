@@ -107,7 +107,6 @@ fun ShowcasesHome(navController: NavController) {
         val layoutDestinations = listOf(
             stringResource(R.string.simple_player) to NavigationRoutes.SimplePlayer,
             stringResource(R.string.story) to NavigationRoutes.Story,
-            stringResource(R.string.chapters) to NavigationRoutes.Chapters,
             stringResource(R.string.thumbnail) to NavigationRoutes.ThumbnailShowcase,
         )
         val miscDestinations = listOf(
@@ -122,7 +121,6 @@ fun ShowcasesHome(navController: NavController) {
             stringResource(R.string.showcase_countdown) to NavigationRoutes.CountdownShowcase,
             stringResource(R.string.showcase_video_audio_switch) to NavigationRoutes.AudioVideoSwitchShowcase,
             stringResource(R.string.showcase_sign_language_switch) to NavigationRoutes.SignLanguageSwitchShowcase,
-            stringResource(R.string.showcase_live_to_vod_transition) to NavigationRoutes.LiveToVodShowcase,
         )
 
         DemoListHeaderView(

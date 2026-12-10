@@ -13,13 +13,11 @@ import ch.srgssr.pillarbox.demo.shared.ui.NavigationRoutes
 import ch.srgssr.pillarbox.demo.ui.showcases.integrations.ExoPlayerShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.integrations.Media3ComposeSample
 import ch.srgssr.pillarbox.demo.ui.showcases.integrations.cast.CastShowcase
-import ch.srgssr.pillarbox.demo.ui.showcases.layouts.ChapterShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.layouts.SimpleLayoutShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.layouts.StoryLayoutShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.layouts.thumbnail.ThumbnailView
 import ch.srgssr.pillarbox.demo.ui.showcases.misc.AudioVideoSwitchShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.misc.ContentNotYetAvailable
-import ch.srgssr.pillarbox.demo.ui.showcases.misc.LiveToVodShowCase
 import ch.srgssr.pillarbox.demo.ui.showcases.misc.MultiPlayerShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.misc.ResizablePlayerShowcase
 import ch.srgssr.pillarbox.demo.ui.showcases.misc.SignLanguageSwitchShowcase
@@ -71,9 +69,6 @@ fun NavGraphBuilder.showcasesNavGraph(navController: NavController) {
     composable<NavigationRoutes.Video360>(DemoPageView("Video 360°", Levels)) {
         SphericalSurfaceShowcase()
     }
-    composable<NavigationRoutes.Chapters>(DemoPageView("Chapters", Levels)) {
-        ChapterShowcase()
-    }
     composable<NavigationRoutes.CountdownShowcase>(DemoPageView("CountdownShowcase", Levels)) {
         ContentNotYetAvailable()
     }
@@ -97,10 +92,6 @@ fun NavGraphBuilder.showcasesNavGraph(navController: NavController) {
 
     composable<NavigationRoutes.SignLanguageSwitchShowcase>(DemoPageView("SignLanguageSwitchSample", Levels)) {
         SignLanguageSwitchShowcase()
-    }
-
-    composable<NavigationRoutes.LiveToVodShowcase>(DemoPageView("LiveToVodSample", Levels)) {
-        LiveToVodShowCase()
     }
 }
 

@@ -38,7 +38,6 @@
     <string name="picture_in_picture">Picture in Picture</string>
     <string name="fullscreen">Fullscreen</string>
     <string name="pause_end_media_items">Pause at end of media items</string>
-    <string name="chapters">Chapters</string>
     <string name="thumbnail">Thumbnail</string>
     <string name="settings_version_information">Version information</string>
     <string name="settings_metrics_overlay_text_color">Text color</string>
@@ -60,5 +59,4 @@
     <string name="settings_github_project">Project</string>
     <string name="showcase_video_audio_switch">Switch video/audio</string>
     <string name="showcase_sign_language_switch">Switch sign language</string>
-    <string name="showcase_live_to_vod_transition">Live to VOD transition</string>
 </resources>

@@ -58,9 +58,6 @@ sealed interface NavigationRoutes {
     data object Video360 : NavigationRoutes
 
     @Serializable
-    data object Chapters : NavigationRoutes
-
-    @Serializable
     data object HomeLists : NavigationRoutes
 
     @Serializable
@@ -95,7 +92,4 @@ sealed interface NavigationRoutes {
 
     @Serializable
     data object SignLanguageSwitchShowcase : NavigationRoutes
-
-    @Serializable
-    data object LiveToVodShowcase : NavigationRoutes
 }

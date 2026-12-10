@@ -4,7 +4,6 @@
  */
 package ch.srgssr.pillarbox.player.asset
 
-import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.source.MediaSource
 import ch.srgssr.pillarbox.player.tracker.MediaItemTrackerData
@@ -20,7 +19,8 @@ import kotlinx.coroutines.flow.Flow
  * @property pillarboxMetadata A [PillarboxMetadata] instance containing additional information about the asset.
  * @property responseHeaders A [Map<String, List<String>>] The response headers associated with the asset load, or an empty map if unavailable.
  * @property updateFlow An optional [Flow] of [UpdatableMediaItem] emitting updates of the asset, or `null` if the asset never changes. The player
- * collects it only while the asset is the current item, and cancels the collection when the tracks change.
+ * collects it only while the asset is the current item, and starts a new collection each time the tracks change, so it should be a cold [Flow].
+ * Errors thrown by the flow are logged and stop the updates, without affecting the playback.
  */
 data class Asset(
     val mediaSource: MediaSource,
@@ -32,17 +32,14 @@ data class Asset(
 )
 
 /**
- * Represents an update of an [Asset] while it is playing.
+ * Represents an update of the metadata of an [Asset] while it is playing.
  *
- * Any change is applied to the item being played: a new [MediaMetadata] or [PillarboxMetadata] is applied immediately, and a new stream URL
- * reloads the item.
+ * The update is applied immediately to the item being played, without reloading it. The stream being played never changes.
  *
  * @property pillarboxMetadata The updated [PillarboxMetadata].
- * @property mediaItem The [MediaItem] of the updated stream. Its URI is compared with the URI of the stream being played.
  * @property mediaMetadata The updated [MediaMetadata]. [MediaMetadata.EMPTY] keeps the current [MediaMetadata].
  */
 data class UpdatableMediaItem(
     val pillarboxMetadata: PillarboxMetadata,
-    val mediaItem: MediaItem,
     val mediaMetadata: MediaMetadata = MediaMetadata.EMPTY,
 )
