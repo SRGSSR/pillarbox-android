@@ -27,6 +27,7 @@ import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaComposition
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaCompositionResponse
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.Resource
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.Type
+import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlHost
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlUrl.Companion.toIlUrl
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.MediaCompositionService
 import ch.srgssr.pillarbox.core.business.tracker.SRGEventLoggerTracker
@@ -120,12 +121,6 @@ class SRGAssetLoader internal constructor(
     mediaSourceFactory = DefaultMediaSourceFactory(AkamaiTokenDataSource.Factory(akamaiTokenProvider, dataSourceFactory))
 ) {
 
-    private val defaultMediaMetadata: suspend MediaMetadata.Builder.(MediaMetadata, Chapter, MediaComposition) -> Unit =
-        { resource, chapter, mediaComposition ->
-            DefaultMediaMetaDataProvider.invoke(this, resource, chapter, mediaComposition)
-            customMediaMetadata?.invoke(this, resource, chapter, mediaComposition)
-        }
-
     override fun canLoadAsset(mediaItem: MediaItem): Boolean {
         val localConfiguration = mediaItem.localConfiguration ?: return false
         return localConfiguration.mimeType == MimeTypeSrg && runCatching {
@@ -179,8 +174,10 @@ class SRGAssetLoader internal constructor(
     }
 
     private suspend fun createMediaMetadata(mediaItem: MediaItem, content: LoadedContent): MediaMetadata {
-        return mediaItem.mediaMetadata.buildUpon().apply {
-            defaultMediaMetadata.invoke(this, mediaItem.mediaMetadata, content.chapter, content.mediaComposition)
+        val metadata = mediaItem.mediaMetadata
+        return metadata.buildUpon().apply {
+            setDefaultMediaMetadata(metadata, content.chapter, content.ilHost)
+            customMediaMetadata?.invoke(this, metadata, content.chapter, content.mediaComposition)
         }.build()
     }
 
@@ -219,6 +216,7 @@ class SRGAssetLoader internal constructor(
         val ilHost = localConfiguration.uri.toIlUrl().host
 
         return LoadedContent(
+            ilHost = ilHost,
             mediaComposition = result,
             chapter = chapter,
             responseHeaders = resultWithHeaders.headers,
@@ -243,6 +241,7 @@ class SRGAssetLoader internal constructor(
     }
 
     private class LoadedContent(
+        val ilHost: IlHost,
         val mediaComposition: MediaComposition,
         val chapter: Chapter,
         val responseHeaders: Map<String, List<String>>,
