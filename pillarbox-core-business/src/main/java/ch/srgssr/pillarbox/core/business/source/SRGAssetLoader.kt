@@ -87,8 +87,9 @@ const val MimeTypeSrg = "${MimeTypes.BASE_TYPE_APPLICATION}/srg-ssr"
 /**
  * An [AssetLoader] responsible for loading SRG assets.
  *
- * For scheduled livestreams, the [Asset.updateFlow] reloads the media composition every 30 seconds while the item is playing, so that changes of the
- * blocked segments, chapters, credits and metadata are applied to the item being played. The stream URL is not updated.
+ * For scheduled livestreams, and for episodes whose resource is still a DVR ([Resource.dvr]), the [Asset.updateFlow] reloads the media
+ * composition every 30 seconds while the item is playing, so that changes of the blocked segments, chapters, credits and metadata are applied
+ * to the item being played. The stream URL is not updated.
  *
  * To create an instance of this class, use the [SRGAssetLoader] builder function:
  *
@@ -131,7 +132,7 @@ class SRGAssetLoader internal constructor(
     override suspend fun loadAsset(mediaItem: MediaItem): Asset {
         val content = loadContent(mediaItem)
         val updateFlow: Flow<UpdatableMediaItem>? =
-            if (content.chapter.type == Type.SCHEDULED_LIVESTREAM) {
+            if (content.shouldUpdatePeriodically) {
                 createUpdateFlow(mediaItem)
             } else {
                 null
@@ -211,7 +212,10 @@ class SRGAssetLoader internal constructor(
             .build()
         val contentMediaSource = mediaSourceFactory.createMediaSource(loadingMediaItem)
         val mediaSource = chapter.spriteSheet?.let {
-            MergingMediaSource(contentMediaSource, SpriteSheetMediaSource(it, loadingMediaItem, spriteSheetLoader, spriteSheetLoaderCoroutineContext))
+            MergingMediaSource(
+                contentMediaSource,
+                SpriteSheetMediaSource(it, loadingMediaItem, spriteSheetLoader, spriteSheetLoaderCoroutineContext)
+            )
         } ?: contentMediaSource
         val ilHost = localConfiguration.uri.toIlUrl().host
 
@@ -219,6 +223,7 @@ class SRGAssetLoader internal constructor(
             ilHost = ilHost,
             mediaComposition = result,
             chapter = chapter,
+            resource = resource,
             responseHeaders = resultWithHeaders.headers,
             mediaSource = mediaSource,
             trackerData = trackerData,
@@ -244,11 +249,24 @@ class SRGAssetLoader internal constructor(
         val ilHost: IlHost,
         val mediaComposition: MediaComposition,
         val chapter: Chapter,
+        val resource: Resource,
         val responseHeaders: Map<String, List<String>>,
         val mediaSource: MediaSource,
         val trackerData: MutableMediaItemTrackerData,
         val pillarboxMetadata: PillarboxMetadata,
-    )
+    ) {
+        /**
+         * Whether the media composition should be reloaded periodically while the content is playing.
+         */
+        val shouldUpdatePeriodically: Boolean
+            get() = when (chapter.type) {
+                Type.SCHEDULED_LIVESTREAM -> true
+                // A scheduled livestream ends as an episode. Its resource may remain a DVR for a short while, in which case
+                // we apply the same rule as the scheduled livestream.
+                Type.EPISODE -> resource.dvr
+                else -> false
+            }
+    }
 
     private fun fillDrmConfiguration(resource: Resource): MediaItem.DrmConfiguration? {
         val drm = resource.drmList?.find { it.type == Drm.Type.WIDEVINE }
