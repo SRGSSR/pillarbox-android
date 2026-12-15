@@ -271,6 +271,8 @@ private fun ListsMenu(
     }
 }
 
+private const val PlayPlusServerName = "Play+"
+
 internal fun getServers(context: Context): List<EnvironmentConfig> {
     val ilServers = listOf(null, IlLocation.CH, IlLocation.WW).flatMap { location ->
         val name = location?.let { "IL ($location)" } ?: "IL"
@@ -317,7 +319,25 @@ internal fun getServers(context: Context): List<EnvironmentConfig> {
         )
     )
 
-    return ilServers + samServer
+    val playPlusServers = listOf(
+        EnvironmentConfig(
+            name = context.getString(R.string.production),
+            serverName = PlayPlusServerName,
+            host = IlHost.PLAY_PLUS_PRODUCTION,
+        ),
+        EnvironmentConfig(
+            name = context.getString(R.string.stage),
+            serverName = PlayPlusServerName,
+            host = IlHost.PLAY_PLUS_INTEGRATION,
+        ),
+        EnvironmentConfig(
+            name = context.getString(R.string.test),
+            serverName = PlayPlusServerName,
+            host = IlHost.PLAY_PLUS_DEVELOPMENT,
+        )
+    )
+
+    return ilServers + samServer + playPlusServers
 }
 
 internal data class EnvironmentConfig(
