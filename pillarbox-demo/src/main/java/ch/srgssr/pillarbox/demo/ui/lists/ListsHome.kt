@@ -6,27 +6,34 @@ package ch.srgssr.pillarbox.demo.ui.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
 import androidx.paging.compose.collectAsLazyPagingItems
-import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlHost
-import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlLocation
+import ch.srg.dataProvider.integrationlayer.request.parameters.Bu
 import ch.srgssr.pillarbox.demo.DemoPageView
 import ch.srgssr.pillarbox.demo.composable
 import ch.srgssr.pillarbox.demo.shared.data.DemoItem
@@ -35,8 +42,6 @@ import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.ContentList
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.ContentListViewModel
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.Content
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.ILRepository
-import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.contentListSections
-import ch.srgssr.pillarbox.demo.ui.components.DemoListHeaderView
 import ch.srgssr.pillarbox.demo.ui.components.DemoListItemView
 import ch.srgssr.pillarbox.demo.ui.components.DemoListSectionView
 import ch.srgssr.pillarbox.demo.ui.player.SimplePlayerActivity
@@ -47,13 +52,17 @@ private val defaultListsLevels = listOf("app", "pillarbox", "lists")
 
 /**
  * Build Navigation for integration layer list view
+ *
+ * @param navController The [NavController] used to open the lists.
+ * @param ilRepository The repository used to load the lists.
+ * @param server The [ListsServer] from which media are played.
+ * @param bu The [Bu] whose lists are shown.
  */
-fun NavGraphBuilder.listsNavGraph(
+internal fun NavGraphBuilder.listsNavGraph(
     navController: NavController,
     ilRepository: ILRepository,
-    ilHost: IlHost,
-    forceSAM: Boolean,
-    ilLocation: IlLocation?,
+    server: ListsServer,
+    bu: Bu,
 ) {
     val contentClick = { contentList: ContentList, content: Content ->
         when (content) {
@@ -81,9 +90,7 @@ fun NavGraphBuilder.listsNavGraph(
                 val item = DemoItem.URN(
                     title = content.title,
                     urn = content.urn,
-                    host = ilHost,
-                    forceSAM = forceSAM,
-                    ilLocation = ilLocation,
+                    host = server.host,
                     languageTag = contentList.languageTag,
                 )
 
@@ -113,7 +120,7 @@ fun NavGraphBuilder.listsNavGraph(
     }
 
     composable<NavigationRoutes.ContentLists>(DemoPageView("home", defaultListsLevels)) {
-        ListsHome { contentList ->
+        ListsHome(sections = listsHomeSections(bu)) { contentList ->
             navController.navigate(contentList)
         }
     }
@@ -160,7 +167,7 @@ private inline fun <reified T : ContentList> NavGraphBuilder.addContentListRoute
         )
 
         ListsSubSection(
-            title = contentList.destinationTitle,
+            title = contentList.listTitle,
             items = viewModel.data.collectAsLazyPagingItems(),
             modifier = Modifier.fillMaxWidth(),
             languageTag = contentList.languageTag,
@@ -170,7 +177,10 @@ private inline fun <reified T : ContentList> NavGraphBuilder.addContentListRoute
 }
 
 @Composable
-private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
+private fun ListsHome(
+    sections: List<ListsHomeSection>,
+    onContentSelected: (ContentList) -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(
             start = MaterialTheme.paddings.baseline,
@@ -179,21 +189,21 @@ private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
         ),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.paddings.small)
     ) {
-        items(contentListSections) { section ->
-            DemoListHeaderView(
+        items(sections) { section ->
+            SectionHeader(
                 title = section.title,
+                icon = section.icon,
                 modifier = Modifier.padding(start = MaterialTheme.paddings.baseline),
-                languageTag = section.languageTag,
             )
 
             DemoListSectionView(
                 modifier = Modifier.semantics {
-                    collectionInfo = CollectionInfo(rowCount = section.contentList.size, columnCount = 1)
+                    collectionInfo = CollectionInfo(rowCount = section.entries.size, columnCount = 1)
                 },
             ) {
-                section.contentList.forEachIndexed { index, item ->
+                section.entries.forEachIndexed { index, entry ->
                     DemoListItemView(
-                        title = item.destinationTitle,
+                        title = entry.title,
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics {
@@ -204,11 +214,11 @@ private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
                                     columnSpan = 1,
                                 )
                             },
-                        languageTag = item.languageTag,
-                        onClick = { onContentSelected(item) }
+                        languageTag = entry.contentList.languageTag,
+                        onClick = { onContentSelected(entry.contentList) }
                     )
 
-                    if (index < section.contentList.lastIndex) {
+                    if (index < section.entries.lastIndex) {
                         HorizontalDivider()
                     }
                 }
@@ -218,10 +228,40 @@ private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
 }
 
 @Composable
+private fun SectionHeader(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .padding(
+                top = MaterialTheme.paddings.baseline,
+                bottom = MaterialTheme.paddings.mini,
+            )
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.paddings.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = title,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+}
+
+@Composable
 @Preview(showBackground = true)
 private fun ContentListPreview() {
     PillarboxTheme {
-        ListsHome {
+        ListsHome(sections = listsHomeSections(Bu.RTS)) {
         }
     }
 }
