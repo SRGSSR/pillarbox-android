@@ -116,6 +116,9 @@ class SimplePlayerActivity : ComponentActivity() {
 
         /**
          * Start activity [SimplePlayerActivity] with [playlist]
+         *
+         * @param context The [Context] used to start the activity.
+         * @param playlist The [Playlist] to play.
          */
         fun startActivity(context: Context, playlist: Playlist) {
             val layoutStyle: Int = if (playlist.items.isEmpty() || playlist.items.size > 1) LAYOUT_PLAYLIST else LAYOUT_SIMPLE
@@ -127,6 +130,9 @@ class SimplePlayerActivity : ComponentActivity() {
 
         /**
          * Start activity [SimplePlayerActivity] with DemoItem.
+         *
+         * @param context The [Context] used to start the activity.
+         * @param item The [DemoItem] to play.
          */
         fun startActivity(context: Context, item: DemoItem) {
             startActivity(context, Playlist("UniqueItem", listOf(item), "en-CH"))

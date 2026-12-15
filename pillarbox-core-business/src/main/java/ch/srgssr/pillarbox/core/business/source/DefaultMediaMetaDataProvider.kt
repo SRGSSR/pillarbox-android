@@ -22,8 +22,8 @@ import ch.srgssr.pillarbox.core.business.integrationlayer.data.MediaComposition
 val DefaultMediaMetaDataProvider: suspend MediaMetadata.Builder.(MediaMetadata, Chapter, MediaComposition) -> Unit =
     { metadata, chapter, mediaComposition ->
         metadata.title ?: setTitle(chapter.title)
-        metadata.subtitle ?: setSubtitle(chapter.lead)
-        metadata.description ?: setDescription(chapter.description)
+        metadata.subtitle ?: chapter.lead?.let { setSubtitle(chapter.lead) }
+        metadata.description ?: chapter.description?.let { setDescription(it) }
         metadata.artworkUri ?: run {
             val artworkUri = imageScalingService.getScaledImageUrl(
                 imageUrl = chapter.imageUrl
