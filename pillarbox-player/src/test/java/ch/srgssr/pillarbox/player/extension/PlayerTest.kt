@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @RunWith(AndroidJUnit4::class)
 class PlayerTest {
@@ -98,5 +99,21 @@ class PlayerTest {
         assertEquals(-1.25f, player.currentPositionPercentage())
         assertEquals(0f, player.currentPositionPercentage())
         assertEquals(1.25f, player.currentPositionPercentage())
+    }
+
+    @Test
+    fun `isAtLiveEdge, not a live stream`() {
+        every { player.isCurrentMediaItemLive } returns false
+        every { player.isCurrentMediaItemDynamic } returns false
+
+        assertFalse(player.isAtLiveEdge(positionMs = 0L))
+    }
+
+    @Test
+    fun `isAtLiveEdge, ended live stream`() {
+        every { player.isCurrentMediaItemLive } returns true
+        every { player.isCurrentMediaItemDynamic } returns false
+
+        assertFalse(player.isAtLiveEdge(positionMs = 0L))
     }
 }

@@ -32,7 +32,7 @@ import ch.srgssr.pillarbox.ui.ProgressTrackerState
 import ch.srgssr.pillarbox.ui.extension.availableCommandsAsState
 import ch.srgssr.pillarbox.ui.extension.currentMediaMetadataAsState
 import ch.srgssr.pillarbox.ui.extension.currentPositionAsState
-import ch.srgssr.pillarbox.ui.extension.isCurrentMediaItemLiveAsState
+import ch.srgssr.pillarbox.ui.extension.isCurrentMediaItemOngoingLiveAsState
 import ch.srgssr.pillarbox.ui.extension.playWhenReadyAsState
 import ch.srgssr.pillarbox.ui.state.CreditState
 import kotlinx.coroutines.flow.map
@@ -64,7 +64,7 @@ fun PlayerControls(
         progressTracker.progress.map { player.getChapterAtPosition(it.inWholeMilliseconds)?.mediaMetadata }
     }.collectAsState(initial = player.getChapterAtPosition()?.mediaMetadata)
 
-    val isCurrentItemLive by player.isCurrentMediaItemLiveAsState()
+    val isCurrentItemLive by player.isCurrentMediaItemOngoingLiveAsState()
     val availableCommand by player.availableCommandsAsState()
 
     Box(
