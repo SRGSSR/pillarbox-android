@@ -12,6 +12,7 @@ internal object AppConfig {
     internal const val appMinSdk = 24
     internal const val targetSdk = 37
     internal const val compileSdk = 37
+    internal const val compileSdkMinor = 2
 
     private const val javaVersionName = "17"
     internal val javaVersion = JavaVersion.valueOf("VERSION_$javaVersionName")
