@@ -11,15 +11,10 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -29,19 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CollectionInfo
-import androidx.compose.ui.semantics.CollectionItemInfo
-import androidx.compose.ui.semantics.collectionInfo
-import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -59,6 +49,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
 import ch.srg.dataProvider.integrationlayer.request.image.ImageWidth
 import ch.srg.dataProvider.integrationlayer.request.image.decorated
+import ch.srg.dataProvider.integrationlayer.request.parameters.Bu
 import ch.srgssr.pillarbox.analytics.SRGAnalytics
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlHost
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlLocation
@@ -70,13 +61,14 @@ import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.SearchViewModel
 import ch.srgssr.pillarbox.demo.shared.ui.navigateTopLevel
 import ch.srgssr.pillarbox.demo.shared.ui.settings.AppSettingsViewModel
 import ch.srgssr.pillarbox.demo.ui.examples.ExamplesHome
+import ch.srgssr.pillarbox.demo.ui.lists.ListsServer
+import ch.srgssr.pillarbox.demo.ui.lists.ListsTitle
 import ch.srgssr.pillarbox.demo.ui.lists.listsNavGraph
 import ch.srgssr.pillarbox.demo.ui.player.SimplePlayerActivity
 import ch.srgssr.pillarbox.demo.ui.search.SearchHome
 import ch.srgssr.pillarbox.demo.ui.settings.AppSettingsView
 import ch.srgssr.pillarbox.demo.ui.showcases.showcasesNavGraph
 import ch.srgssr.pillarbox.demo.ui.theme.PillarboxTheme
-import ch.srgssr.pillarbox.demo.ui.theme.paddings
 
 private val bottomNavItems =
     listOf(HomeDestination.Examples, HomeDestination.Showcases, HomeDestination.Lists, HomeDestination.Search, HomeDestination.Settings)
@@ -99,16 +91,25 @@ fun MainNavigation() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    var ilHost by remember { mutableStateOf(IlHost.PROD) }
-    var forceSAM by remember { mutableStateOf(false) }
-    var ilLocation by remember { mutableStateOf<IlLocation?>(null) }
+    var listsServer by rememberSaveable { mutableStateOf(ListsServer.PRODUCTION) }
+    var listsBuName by rememberSaveable { mutableStateOf(Bu.RTS.name) }
+    val listsBu = Bu(listsBuName)
 
     Scaffold(
         topBar = {
             currentDestination?.let {
                 TopAppBar(
                     title = {
-                        Text(text = stringResource(id = currentDestination.getLabelResId()))
+                        if (currentDestination.hasRoute<NavigationRoutes.ContentLists>()) {
+                            ListsTitle(
+                                bu = listsBu,
+                                server = listsServer,
+                                onBuSelected = { listsBuName = it.name },
+                                onServerSelected = { listsServer = it },
+                            )
+                        } else {
+                            Text(text = stringResource(id = currentDestination.getLabelResId()))
+                        }
                     },
                     navigationIcon = {
                         if (topLevelRoutes.none { currentDestination.hasRoute(it::class) }) {
@@ -120,20 +121,6 @@ fun MainNavigation() {
                             }
                         }
                     },
-                    actions = {
-                        if (currentDestination.hasRoute<NavigationRoutes.ContentLists>()) {
-                            ListsMenu(
-                                currentServer = ilHost,
-                                currentForceSAM = forceSAM,
-                                currentLocation = ilLocation,
-                                onServerSelected = { host, forceSam, location ->
-                                    ilHost = host
-                                    forceSAM = forceSam
-                                    ilLocation = location
-                                },
-                            )
-                        }
-                    }
                 )
             }
         },
@@ -142,8 +129,8 @@ fun MainNavigation() {
         }
     ) { innerPadding ->
         val context = LocalContext.current
-        val listsIlRepository = remember(ilHost, forceSAM, ilLocation) {
-            PlayerModule.createIlRepository(context, ilHost, forceSAM, ilLocation)
+        val listsIlRepository = remember(listsServer) {
+            PlayerModule.createIlRepository(context, listsServer.host)
         }
 
         NavHost(
@@ -163,7 +150,7 @@ fun MainNavigation() {
             }
 
             navigation<NavigationRoutes.HomeLists>(NavigationRoutes.ContentLists) {
-                listsNavGraph(navController, listsIlRepository, ilHost, forceSAM, ilLocation)
+                listsNavGraph(navController, listsIlRepository, listsServer, listsBu)
             }
 
             composable<NavigationRoutes.SettingsHome>(DemoPageView("home", listOf("app", "pillarbox", "settings"))) {
@@ -190,86 +177,7 @@ fun MainNavigation() {
     }
 }
 
-@Composable
-private fun ListsMenu(
-    currentServer: IlHost,
-    currentForceSAM: Boolean,
-    currentLocation: IlLocation?,
-    onServerSelected: (server: IlHost, forceSAM: Boolean, location: IlLocation?) -> Unit
-) {
-    val context = LocalContext.current
-    val servers = remember { getServers(context).groupBy { it.serverName }.values }
-
-    var isMenuVisible by remember { mutableStateOf(false) }
-
-    IconButton(onClick = { isMenuVisible = true }) {
-        Icon(
-            imageVector = Icons.Default.Settings,
-            contentDescription = stringResource(R.string.server)
-        )
-    }
-
-    DropdownMenu(
-        expanded = isMenuVisible,
-        onDismissRequest = { isMenuVisible = false },
-        modifier = Modifier.semantics {
-            collectionInfo = CollectionInfo(
-                rowCount = servers.fold(0) { value, servers ->
-                    value + servers.size
-                },
-                columnCount = 1,
-            )
-        },
-        offset = DpOffset(
-            x = MaterialTheme.paddings.small,
-            y = 0.dp,
-        ),
-    ) {
-        val currentServerUrl = currentServer.toString()
-
-        servers.forEachIndexed { index, environmentConfig ->
-            environmentConfig.forEachIndexed { envIndex, config ->
-                val isSelected = currentServerUrl == config.host.toString() &&
-                    currentForceSAM == config.forceSAM &&
-                    currentLocation == config.location
-
-                DropdownMenuItem(
-                    text = { Text(text = config.displayName) },
-                    onClick = {
-                        onServerSelected(config.host, config.forceSAM, config.location)
-                        isMenuVisible = false
-                    },
-                    modifier = Modifier.semantics {
-                        selected = isSelected
-                        collectionItemInfo = CollectionItemInfo(
-                            rowIndex = (index * servers.size) + envIndex,
-                            rowSpan = 1,
-                            columnIndex = 1,
-                            columnSpan = 1,
-                        )
-                    },
-                    trailingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
-
-            if (index < servers.size - 1) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = MaterialTheme.paddings.small),
-                    color = MaterialTheme.colorScheme.outline,
-                )
-            }
-        }
-    }
-}
+private const val PlayPlusServerName = "Play+"
 
 internal fun getServers(context: Context): List<EnvironmentConfig> {
     val ilServers = listOf(null, IlLocation.CH, IlLocation.WW).flatMap { location ->
@@ -317,7 +225,25 @@ internal fun getServers(context: Context): List<EnvironmentConfig> {
         )
     )
 
-    return ilServers + samServer
+    val playPlusServers = listOf(
+        EnvironmentConfig(
+            name = context.getString(R.string.production),
+            serverName = PlayPlusServerName,
+            host = IlHost.PLAY_PLUS_PRODUCTION,
+        ),
+        EnvironmentConfig(
+            name = context.getString(R.string.stage),
+            serverName = PlayPlusServerName,
+            host = IlHost.PLAY_PLUS_INTEGRATION,
+        ),
+        EnvironmentConfig(
+            name = context.getString(R.string.test),
+            serverName = PlayPlusServerName,
+            host = IlHost.PLAY_PLUS_DEVELOPMENT,
+        )
+    )
+
+    return ilServers + samServer + playPlusServers
 }
 
 internal data class EnvironmentConfig(
@@ -346,19 +272,6 @@ private fun DemoBottomNavigation(navController: NavController, currentDestinatio
                 }
             )
         }
-    }
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun ListsMenuPreview() {
-    PillarboxTheme {
-        ListsMenu(
-            currentServer = IlHost.PROD,
-            currentForceSAM = false,
-            currentLocation = null,
-            onServerSelected = { _, _, _ -> },
-        )
     }
 }
 

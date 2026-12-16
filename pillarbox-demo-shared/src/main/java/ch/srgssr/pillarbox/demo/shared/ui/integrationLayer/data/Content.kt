@@ -4,7 +4,9 @@
  */
 package ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data
 
+import ch.srg.dataProvider.integrationlayer.data.remote.TimeAvailability
 import java.text.DateFormat
+import java.util.Date
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
@@ -22,6 +24,17 @@ sealed interface Content {
          * @property date The date of the media.
          */
         val date: String = DateFormat.getDateInstance(DateFormat.SHORT).format(media.date)
+
+        /**
+         * @property publicationDate The date of the media.
+         */
+        val publicationDate: Date = media.date
+
+        /**
+         * @property isAvailable Whether the media can be played now.
+         */
+        val isAvailable: Boolean
+            get() = media.getTimeAvailability(Date()) == TimeAvailability.AVAILABLE
 
         /**
          * @property description The description of the media.

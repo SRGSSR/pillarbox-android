@@ -54,11 +54,14 @@ object PlayerModule {
         return ILRepository(dataProviderPaging = DataProviderPaging(ilService), ilService = ilService)
     }
 
+    /**
+     * Lists are always loaded from the integration layer (https://il…). A Play+ host uses the integration layer environment it matches.
+     */
     private fun IlHost.toDataProviderIlHost(forceSAM: Boolean): DataProviderIlHost {
         return when (this) {
-            IlHost.STAGE -> if (forceSAM) DataProviderIlHost.STAGE_SAM else DataProviderIlHost.STAGE
-            IlHost.TEST -> if (forceSAM) DataProviderIlHost.TEST_SAM else DataProviderIlHost.TEST
-            else -> if (forceSAM) DataProviderIlHost.PROD_SAM else DataProviderIlHost.PROD
+            IlHost.PROD, IlHost.PLAY_PLUS_PRODUCTION -> if (forceSAM) DataProviderIlHost.PROD_SAM else DataProviderIlHost.PROD
+            IlHost.STAGE, IlHost.PLAY_PLUS_INTEGRATION -> if (forceSAM) DataProviderIlHost.STAGE_SAM else DataProviderIlHost.STAGE
+            IlHost.TEST, IlHost.PLAY_PLUS_DEVELOPMENT -> if (forceSAM) DataProviderIlHost.TEST_SAM else DataProviderIlHost.TEST
         }
     }
 
