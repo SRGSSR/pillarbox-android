@@ -9,7 +9,6 @@ import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.image.ImageOutput
-import ch.srgssr.pillarbox.player.PillarboxExoPlayer
 import ch.srgssr.pillarbox.player.PillarboxPlayer
 import ch.srgssr.pillarbox.player.asset.PillarboxMetadata
 import ch.srgssr.pillarbox.player.tracks.audioTracks
@@ -26,7 +25,7 @@ import com.google.common.util.concurrent.ListenableFuture
  * @param synchronizer The [PlayerSynchronizer] to synchronize state when transitioning between local to remote playback.
  */
 class RemotePlayer(
-    private val localPlayer: PillarboxExoPlayer,
+    private val localPlayer: PillarboxPlayer,
     private val castPlayer: PillarboxCastPlayer,
     private val synchronizer: PlayerSynchronizer = DefaultPlayerSynchronizer(),
 ) : ForwardingSimpleBasePlayer(if (castPlayer.isCastSessionAvailable()) castPlayer else localPlayer), PillarboxPlayer {
