@@ -25,6 +25,7 @@ import ch.srgssr.pillarbox.core.business.integrationlayer.data.Segment
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.TimeInterval
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.TimeIntervalType
 import ch.srgssr.pillarbox.core.business.integrationlayer.data.Type
+import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlHost
 import ch.srgssr.pillarbox.core.business.integrationlayer.service.MediaCompositionService
 import ch.srgssr.pillarbox.core.business.source.MimeTypeSrg
 import ch.srgssr.pillarbox.core.business.source.SRGAssetLoader
@@ -115,6 +116,17 @@ class SRGAssetLoaderTest {
                 .setArtworkUri(metadata.artworkUri)
                 .build()
         assertEquals(expected, metadata)
+    }
+
+    @Test
+    fun `artwork uses the host of the media item`() = runTest {
+        val asset = assetLoader.loadAsset(
+            SRGMediaItem(DummyMediaCompositionProvider.URN_METADATA) {
+                host(IlHost.STAGE)
+            }
+        )
+        val expected = ImageScalingService(IlHost.STAGE).getScaledImageUrl(DummyMediaCompositionProvider.DUMMY_IMAGE_URL).toUri()
+        assertEquals(expected, asset.mediaMetadata.artworkUri)
     }
 
     @Test

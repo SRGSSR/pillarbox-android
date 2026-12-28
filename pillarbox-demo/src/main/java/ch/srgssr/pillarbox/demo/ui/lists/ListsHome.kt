@@ -6,27 +6,34 @@ package ch.srgssr.pillarbox.demo.ui.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
 import androidx.paging.compose.collectAsLazyPagingItems
-import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlHost
-import ch.srgssr.pillarbox.core.business.integrationlayer.service.IlLocation
+import ch.srg.dataProvider.integrationlayer.request.parameters.Bu
 import ch.srgssr.pillarbox.demo.DemoPageView
 import ch.srgssr.pillarbox.demo.composable
 import ch.srgssr.pillarbox.demo.shared.data.DemoItem
@@ -35,11 +42,8 @@ import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.ContentList
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.ContentListViewModel
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.Content
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.ILRepository
-import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.contentListSections
-import ch.srgssr.pillarbox.demo.ui.components.DemoListHeaderView
 import ch.srgssr.pillarbox.demo.ui.components.DemoListItemView
 import ch.srgssr.pillarbox.demo.ui.components.DemoListSectionView
-import ch.srgssr.pillarbox.demo.ui.downloads.DemoItemDownloadButton
 import ch.srgssr.pillarbox.demo.ui.player.SimplePlayerActivity
 import ch.srgssr.pillarbox.demo.ui.theme.PillarboxTheme
 import ch.srgssr.pillarbox.demo.ui.theme.paddings
@@ -48,24 +52,18 @@ private val defaultListsLevels = listOf("app", "pillarbox", "lists")
 
 /**
  * Build Navigation for integration layer list view
+ *
+ * @param navController The [NavController] used to open the lists.
+ * @param ilRepository The repository used to load the lists.
+ * @param server The [ListsServer] from which media are played.
+ * @param bu The [Bu] whose lists are shown.
  */
-fun NavGraphBuilder.listsNavGraph(
+internal fun NavGraphBuilder.listsNavGraph(
     navController: NavController,
     ilRepository: ILRepository,
-    ilHost: IlHost,
-    forceSAM: Boolean,
-    ilLocation: IlLocation?,
+    server: ListsServer,
+    bu: Bu,
 ) {
-    val toDemoItem = { contentList: ContentList, media: Content.Media ->
-        DemoItem.URN(
-            title = media.title,
-            urn = media.urn,
-            host = ilHost,
-            forceSAM = forceSAM,
-            ilLocation = ilLocation,
-            languageTag = contentList.languageTag,
-        )
-    }
     val contentClick = { contentList: ContentList, content: Content ->
         when (content) {
             is Content.Show -> {
@@ -88,7 +86,16 @@ fun NavGraphBuilder.listsNavGraph(
                 navController.navigate(nextContentList)
             }
 
-            is Content.Media -> SimplePlayerActivity.startActivity(navController.context, toDemoItem(contentList, content))
+            is Content.Media -> {
+                val item = DemoItem.URN(
+                    title = content.title,
+                    urn = content.urn,
+                    host = server.host,
+                    languageTag = contentList.languageTag,
+                )
+
+                SimplePlayerActivity.startActivity(navController.context, item)
+            }
 
             is Content.Channel -> {
                 val nextContentList = when (contentList) {
@@ -113,43 +120,42 @@ fun NavGraphBuilder.listsNavGraph(
     }
 
     composable<NavigationRoutes.ContentLists>(DemoPageView("home", defaultListsLevels)) {
-        ListsHome { contentList ->
+        ListsHome(sections = listsHomeSections(bu)) { contentList ->
             navController.navigate(contentList)
         }
     }
 
-    addContentListRoute<ContentList.TVTopics>(trackerTitle = "tv-topics", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.TVTopics>(trackerTitle = "tv-topics", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.TVShows>(trackerTitle = "tv-shows", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.TVShows>(trackerTitle = "tv-shows", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.TVLatestMedias>(trackerTitle = "tv-latest-videos", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.TVLatestMedias>(trackerTitle = "tv-latest-videos", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.TVLivestreams>(trackerTitle = "tv-livestreams", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.TVLivestreams>(trackerTitle = "tv-livestreams", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.TVLiveCenter>(trackerTitle = "live-center", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.TVLiveCenter>(trackerTitle = "live-center", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.TVLiveWeb>(trackerTitle = "live-web", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.TVLiveWeb>(trackerTitle = "live-web", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.RadioLiveStreams>(trackerTitle = "radio-livestreams", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.RadioLiveStreams>(trackerTitle = "radio-livestreams", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.RadioLatestMedias>(trackerTitle = "latest-audios", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.RadioLatestMedias>(trackerTitle = "latest-audios", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.RadioShows>(trackerTitle = "shows", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.RadioShows>(trackerTitle = "shows", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.LatestMediaForShow>(trackerTitle = "latest-media-for-show", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.LatestMediaForShow>(trackerTitle = "latest-media-for-show", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.LatestMediaForTopic>(trackerTitle = "latest-media-for-topic", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.LatestMediaForTopic>(trackerTitle = "latest-media-for-topic", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.RadioShowsForChannel>(trackerTitle = "shows-for-channel", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.RadioShowsForChannel>(trackerTitle = "shows-for-channel", ilRepository, contentClick)
 
-    addContentListRoute<ContentList.RadioLatestMediasForChannel>(trackerTitle = "latest-audios-for-channel", ilRepository, contentClick, toDemoItem)
+    addContentListRoute<ContentList.RadioLatestMediasForChannel>(trackerTitle = "latest-audios-for-channel", ilRepository, contentClick)
 }
 
 private inline fun <reified T : ContentList> NavGraphBuilder.addContentListRoute(
     trackerTitle: String,
     ilRepository: ILRepository,
     crossinline onClick: (contentList: T, content: Content) -> Unit,
-    crossinline toDemoItem: (contentList: T, media: Content.Media) -> DemoItem,
 ) {
     composable<T>(pageView = DemoPageView(trackerTitle, defaultListsLevels)) { navBackStackEntry ->
         val contentList = navBackStackEntry.toRoute<T>()
@@ -161,22 +167,20 @@ private inline fun <reified T : ContentList> NavGraphBuilder.addContentListRoute
         )
 
         ListsSubSection(
-            title = contentList.destinationTitle,
+            title = contentList.listTitle,
             items = viewModel.data.collectAsLazyPagingItems(),
             modifier = Modifier.fillMaxWidth(),
             languageTag = contentList.languageTag,
-            contentClick = { onClick(contentList, it) },
-            trailingContent = { content ->
-                if (content is Content.Media) {
-                    DemoItemDownloadButton(item = toDemoItem(contentList, content), title = content.title)
-                }
-            },
+            contentClick = { onClick(contentList, it) }
         )
     }
 }
 
 @Composable
-private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
+private fun ListsHome(
+    sections: List<ListsHomeSection>,
+    onContentSelected: (ContentList) -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(
             start = MaterialTheme.paddings.baseline,
@@ -185,21 +189,21 @@ private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
         ),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.paddings.small)
     ) {
-        items(contentListSections) { section ->
-            DemoListHeaderView(
+        items(sections) { section ->
+            SectionHeader(
                 title = section.title,
+                icon = section.icon,
                 modifier = Modifier.padding(start = MaterialTheme.paddings.baseline),
-                languageTag = section.languageTag,
             )
 
             DemoListSectionView(
                 modifier = Modifier.semantics {
-                    collectionInfo = CollectionInfo(rowCount = section.contentList.size, columnCount = 1)
+                    collectionInfo = CollectionInfo(rowCount = section.entries.size, columnCount = 1)
                 },
             ) {
-                section.contentList.forEachIndexed { index, item ->
+                section.entries.forEachIndexed { index, entry ->
                     DemoListItemView(
-                        title = item.destinationTitle,
+                        title = entry.title,
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics {
@@ -210,11 +214,11 @@ private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
                                     columnSpan = 1,
                                 )
                             },
-                        languageTag = item.languageTag,
-                        onClick = { onContentSelected(item) }
+                        languageTag = entry.contentList.languageTag,
+                        onClick = { onContentSelected(entry.contentList) }
                     )
 
-                    if (index < section.contentList.lastIndex) {
+                    if (index < section.entries.lastIndex) {
                         HorizontalDivider()
                     }
                 }
@@ -224,10 +228,40 @@ private fun ListsHome(onContentSelected: (ContentList) -> Unit) {
 }
 
 @Composable
+private fun SectionHeader(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .padding(
+                top = MaterialTheme.paddings.baseline,
+                bottom = MaterialTheme.paddings.mini,
+            )
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.paddings.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = title,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+}
+
+@Composable
 @Preview(showBackground = true)
 private fun ContentListPreview() {
     PillarboxTheme {
-        ListsHome {
+        ListsHome(sections = listsHomeSections(Bu.RTS)) {
         }
     }
 }
