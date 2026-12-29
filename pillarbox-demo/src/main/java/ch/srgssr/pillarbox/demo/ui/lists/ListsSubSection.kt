@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -169,8 +170,7 @@ private fun ContentItems(
                     )
                 }
 
-                ContentView(
-                    content = item,
+                Row(
                     modifier = Modifier
                         .background(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -185,11 +185,17 @@ private fun ContentItems(
                                 columnSpan = 1,
                             )
                         },
-                    languageTag = languageTag,
-                    onClick = { contentClick(item) }
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ContentView(
+                        content = item,
+                        modifier = Modifier.weight(1f),
+                        languageTag = languageTag,
+                        onClick = { contentClick(item) }
+                    )
 
-                trailingContent(item)
+                    trailingContent(item)
+                }
 
                 if (!isLastInGroup) {
                     HorizontalDivider()
