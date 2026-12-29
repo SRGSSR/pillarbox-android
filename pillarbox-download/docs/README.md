@@ -92,6 +92,11 @@ media is played, the player's `AssetLoader` able to load the `MediaItem` decodes
 `SRGAssetLoader` stores the ComScore and CommandersAct data this way. Custom `AssetLoader`s can override both methods to track the playback
 of downloaded media too.
 
+The chapters, credits and blocked time ranges of the media (its `PillarboxMetadata`) are also stored with the download, so that during
+offline playback the blocked segments are skipped, and the chapters and credits are available, as when streaming. Only the title,
+description and artwork URI of each chapter are stored, and the artwork itself is not downloaded. Downloads made with an earlier version of
+Pillarbox have no stored metadata.
+
 ### Manage the downloads
 
 ```kotlin
@@ -130,7 +135,7 @@ The downloads and their state are persisted, and survive application restarts. T
 ## Limitations
 
 - DRM protected content and live streams can't be downloaded.
-- The metadata of the media (artwork, chapters, credits, blocked time ranges) is not stored: during offline playback, only the metadata of
-  the played `MediaItem` is available.
+- The `MediaMetadata` of the media (artwork, description, ...) is not stored: during offline playback, only the `MediaMetadata` of the played
+  `MediaItem` is available. The chapters, credits and blocked time ranges are stored, but they are not updated after the download.
 - The trackers data added with `SRGAssetLoaderConfig.trackerData()` is not stored with the download, so these trackers are not started during
   offline playback.

@@ -80,6 +80,49 @@ class DownloadDataTest {
     }
 
     @Test
+    fun `encode and decode metadata`() {
+        val trackersData = "trackers".encodeToByteArray()
+        val metadata = "metadata".encodeToByteArray()
+        val data = DownloadData.decode(DownloadData("Title", null, trackersData, metadata).encode())
+
+        assertNotNull(data)
+        assertEquals("Title", data.title)
+        assertContentEquals(trackersData, data.trackersData)
+        assertContentEquals(metadata, data.metadata)
+    }
+
+    @Test
+    fun `encode and decode without metadata`() {
+        val data = DownloadData.decode(DownloadData("Title", null).encode())
+
+        assertNotNull(data)
+        assertNull(data.metadata)
+    }
+
+    @Test
+    fun `decode version 2`() {
+        val customData = byteArrayOf(1, 2, 3)
+        val trackersData = byteArrayOf(4, 5)
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { output ->
+            output.writeByte(2)
+            output.writeBoolean(true)
+            output.writeUTF("Title")
+            output.writeInt(customData.size)
+            output.write(customData)
+            output.writeInt(trackersData.size)
+            output.write(trackersData)
+        }
+        val data = DownloadData.decode(bytes.toByteArray())
+
+        assertNotNull(data)
+        assertEquals("Title", data.title)
+        assertContentEquals(customData, data.customData)
+        assertContentEquals(trackersData, data.trackersData)
+        assertNull(data.metadata)
+    }
+
+    @Test
     fun `decode version 1`() {
         val customData = byteArrayOf(1, 2, 3)
         val bytes = ByteArrayOutputStream()
@@ -96,6 +139,7 @@ class DownloadDataTest {
         assertEquals("Title", data.title)
         assertContentEquals(customData, data.customData)
         assertNull(data.trackersData)
+        assertNull(data.metadata)
     }
 
     @Test
@@ -106,14 +150,14 @@ class DownloadDataTest {
     @Test
     fun `decode unknown version`() {
         val encoded = DownloadData("Title", null).encode()
-        encoded[0] = 3
+        encoded[0] = 4
 
         assertNull(DownloadData.decode(encoded))
     }
 
     @Test
     fun `decode truncated data`() {
-        val encoded = DownloadData("Title", byteArrayOf(1, 2, 3), byteArrayOf(4, 5)).encode()
+        val encoded = DownloadData("Title", byteArrayOf(1, 2, 3), byteArrayOf(4, 5), byteArrayOf(6, 7)).encode()
 
         assertNull(DownloadData.decode(encoded.copyOf(encoded.size - 1)))
     }

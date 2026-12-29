@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.pillarbox.android.library)
     alias(libs.plugins.pillarbox.android.library.publishing)
     alias(libs.plugins.pillarbox.android.library.tested.module)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
@@ -17,6 +18,7 @@ dependencies {
     implementation(libs.androidx.media3.datasource.okhttp)
     api(libs.androidx.media3.exoplayer)
     api(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     api(libs.okhttp)
 
     testImplementation(libs.androidx.test.core)

@@ -25,6 +25,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import ch.srgssr.pillarbox.player.asset.Asset
 import ch.srgssr.pillarbox.player.asset.AssetLoader
+import ch.srgssr.pillarbox.player.asset.PillarboxMetadata
+import ch.srgssr.pillarbox.player.asset.timeRange.BlockedTimeRange
+import ch.srgssr.pillarbox.player.asset.timeRange.Credit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -152,6 +155,28 @@ class PillarboxDownloadManagerTest {
         val request = DownloadRequest.Builder(MEDIA_ID, Uri.parse("https://example.com/$MEDIA_ID.m3u8")).build()
 
         assertNull(downloadManager.getOfflineTrackersData(request))
+    }
+
+    @Test
+    fun `get pillarbox metadata`() {
+        val metadata = PillarboxMetadata(
+            credits = listOf(Credit.Opening(start = 0L, end = 5_000L)),
+            blockedTimeRanges = listOf(BlockedTimeRange(start = 10_000L, end = 20_000L, reason = "GEOBLOCK")),
+        )
+        val request = DownloadRequest.Builder(MEDIA_ID, Uri.parse("https://example.com/$MEDIA_ID.m3u8"))
+            .setData(DownloadData("Title", null, null, OfflinePillarboxMetadata.from(metadata)?.encode()).encode())
+            .build()
+
+        assertEquals(metadata, downloadManager.getPillarboxMetadata(request))
+    }
+
+    @Test
+    fun `get pillarbox metadata without data`() {
+        val request = DownloadRequest.Builder(MEDIA_ID, Uri.parse("https://example.com/$MEDIA_ID.m3u8"))
+            .setData(DownloadData("Title", null).encode())
+            .build()
+
+        assertNull(downloadManager.getPillarboxMetadata(request))
     }
 
     @Test

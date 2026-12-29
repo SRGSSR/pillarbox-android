@@ -11,6 +11,7 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import ch.srgssr.pillarbox.player.asset.Asset
 import ch.srgssr.pillarbox.player.asset.AssetLoader
+import ch.srgssr.pillarbox.player.asset.PillarboxMetadata
 import ch.srgssr.pillarbox.player.tracker.MediaItemTrackerData
 import ch.srgssr.pillarbox.player.tracker.MutableMediaItemTrackerData
 
@@ -44,6 +45,7 @@ internal class DownloadedMediaAssetLoader(
             mediaSource = mediaSourceFactory.createMediaSource(downloadedMediaItem),
             trackersData = getTrackersData(mediaItem, downloadRequest),
             mediaMetadata = mediaItem.mediaMetadata,
+            pillarboxMetadata = downloadedMediaProvider.getPillarboxMetadata(downloadRequest) ?: PillarboxMetadata.EMPTY,
         )
     }
 

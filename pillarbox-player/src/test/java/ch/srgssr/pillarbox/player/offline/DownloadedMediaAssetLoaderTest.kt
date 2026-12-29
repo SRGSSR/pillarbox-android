@@ -16,6 +16,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ch.srgssr.pillarbox.player.PillarboxExoPlayer
 import ch.srgssr.pillarbox.player.asset.Asset
 import ch.srgssr.pillarbox.player.asset.AssetLoader
+import ch.srgssr.pillarbox.player.asset.PillarboxMetadata
+import ch.srgssr.pillarbox.player.asset.timeRange.BlockedTimeRange
+import ch.srgssr.pillarbox.player.asset.timeRange.Credit
 import ch.srgssr.pillarbox.player.tracker.FactoryData
 import ch.srgssr.pillarbox.player.tracker.MediaItemTracker
 import ch.srgssr.pillarbox.player.tracker.MediaItemTrackerData
@@ -66,8 +69,27 @@ class DownloadedMediaAssetLoaderTest {
         assertTrue(asset.trackersData.isEmpty())
     }
 
+    @Test
+    fun `pillarbox metadata is provided by the downloaded media provider`() = runTest {
+        val downloadedMediaAssetLoader = createDownloadedMediaAssetLoader(trackersData = null, pillarboxMetadata = PILLARBOX_METADATA) { null }
+
+        val asset = downloadedMediaAssetLoader.loadAsset(MEDIA_ITEM)
+
+        assertEquals(PILLARBOX_METADATA, asset.pillarboxMetadata)
+    }
+
+    @Test
+    fun `empty pillarbox metadata without stored metadata`() = runTest {
+        val downloadedMediaAssetLoader = createDownloadedMediaAssetLoader(trackersData = null, pillarboxMetadata = null) { null }
+
+        val asset = downloadedMediaAssetLoader.loadAsset(MEDIA_ITEM)
+
+        assertEquals(PillarboxMetadata.EMPTY, asset.pillarboxMetadata)
+    }
+
     private fun createDownloadedMediaAssetLoader(
         trackersData: String?,
+        pillarboxMetadata: PillarboxMetadata? = null,
         findAssetLoader: (MediaItem) -> AssetLoader?,
     ): DownloadedMediaAssetLoader {
         val provider = object : DownloadedMediaProvider {
@@ -79,6 +101,10 @@ class DownloadedMediaAssetLoaderTest {
 
             override fun getOfflineTrackersData(downloadRequest: DownloadRequest): ByteArray? {
                 return trackersData?.encodeToByteArray()
+            }
+
+            override fun getPillarboxMetadata(downloadRequest: DownloadRequest): PillarboxMetadata? {
+                return pillarboxMetadata
             }
         }
 
@@ -109,6 +135,10 @@ class DownloadedMediaAssetLoaderTest {
 
     private companion object {
         private const val TRACKERS_DATA = "trackers"
+        private val PILLARBOX_METADATA = PillarboxMetadata(
+            credits = listOf(Credit.Closing(start = 50_000L, end = 60_000L)),
+            blockedTimeRanges = listOf(BlockedTimeRange(start = 10_000L, end = 20_000L)),
+        )
         private val MEDIA_ITEM = MediaItem.Builder()
             .setMediaId("urn:rts:video:123")
             .setUri("https://example.com/media.mp4")

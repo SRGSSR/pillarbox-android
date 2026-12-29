@@ -7,6 +7,7 @@ package ch.srgssr.pillarbox.player.offline
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.DownloadRequest
+import ch.srgssr.pillarbox.player.asset.PillarboxMetadata
 
 /**
  * Provides the media that have been downloaded for offline playback.
@@ -40,4 +41,14 @@ interface DownloadedMediaProvider {
      * @param downloadRequest The [DownloadRequest] returned by [getDownloadRequest].
      */
     fun getOfflineTrackersData(downloadRequest: DownloadRequest): ByteArray? = null
+
+    /**
+     * Returns the [PillarboxMetadata] (chapters, credits and blocked time ranges) stored with [downloadRequest], or `null` if none. It is
+     * used during the playback of the downloaded media.
+     *
+     * The default implementation returns `null`.
+     *
+     * @param downloadRequest The [DownloadRequest] returned by [getDownloadRequest].
+     */
+    fun getPillarboxMetadata(downloadRequest: DownloadRequest): PillarboxMetadata? = null
 }

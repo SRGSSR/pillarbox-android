@@ -37,8 +37,14 @@ val Download.isPaused: Boolean
  * @property customData The application specific data.
  * @property trackersData The trackers data encoded by
  * [AssetLoader.encodeOfflineTrackersData][ch.srgssr.pillarbox.player.asset.AssetLoader.encodeOfflineTrackersData].
+ * @property metadata The [PillarboxMetadata][ch.srgssr.pillarbox.player.asset.PillarboxMetadata] encoded by [OfflinePillarboxMetadata.encode].
  */
-internal class DownloadData(val title: String?, val customData: ByteArray?, val trackersData: ByteArray? = null) {
+internal class DownloadData(
+    val title: String?,
+    val customData: ByteArray?,
+    val trackersData: ByteArray? = null,
+    val metadata: ByteArray? = null,
+) {
     fun encode(): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { output ->
@@ -47,13 +53,15 @@ internal class DownloadData(val title: String?, val customData: ByteArray?, val 
             title?.let(output::writeUTF)
             output.writeByteArray(customData)
             output.writeByteArray(trackersData)
+            output.writeByteArray(metadata)
         }
         return bytes.toByteArray()
     }
 
     companion object {
         private const val VERSION_1 = 1
-        private const val VERSION = 2
+        private const val VERSION_2 = 2
+        private const val VERSION = 3
         private const val NO_DATA = -1
 
         /**
@@ -70,12 +78,14 @@ internal class DownloadData(val title: String?, val customData: ByteArray?, val 
 
         private fun read(input: DataInputStream): DownloadData? {
             val version = input.readByte().toInt()
-            if (version != VERSION && version != VERSION_1) return null
+            if (version !in VERSION_1..VERSION) return null
             val title = if (input.readBoolean()) input.readUTF() else null
             val customData = input.readByteArray()
             // Version 1 didn't store trackers data.
-            val trackersData = if (version == VERSION_1) null else input.readByteArray()
-            return DownloadData(title, customData, trackersData)
+            val trackersData = if (version < VERSION_2) null else input.readByteArray()
+            // Versions 1 and 2 didn't store metadata.
+            val metadata = if (version < VERSION) null else input.readByteArray()
+            return DownloadData(title, customData, trackersData, metadata)
         }
 
         private fun DataOutputStream.writeByteArray(bytes: ByteArray?) {
