@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,6 +74,8 @@ import kotlin.time.Duration.Companion.seconds
  * @param modifier The [Modifier] to apply to the root of the list.
  * @param languageTag The IETF BCP47 language tag of the title.
  * @param contentClick The action to perform when clicking on an item.
+ * @param trailingContent The content displayed at the end of an item, for example a download button.
+ *
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +84,8 @@ fun ListsSubSection(
     items: LazyPagingItems<Content>,
     modifier: Modifier = Modifier,
     languageTag: String? = null,
-    contentClick: (Content) -> Unit
+    contentClick: (Content) -> Unit,
+    trailingContent: @Composable (Content) -> Unit = {},
 ) {
     val loadState = items.loadState.refresh
 
@@ -112,6 +116,7 @@ fun ListsSubSection(
                 items = items,
                 languageTag = languageTag,
                 contentClick = contentClick,
+                trailingContent = trailingContent,
             )
         }
     }
@@ -123,6 +128,7 @@ private fun ContentItems(
     items: LazyPagingItems<Content>,
     languageTag: String?,
     contentClick: (Content) -> Unit,
+    trailingContent: @Composable (Content) -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier
@@ -164,8 +170,7 @@ private fun ContentItems(
                     )
                 }
 
-                ContentView(
-                    content = item,
+                Row(
                     modifier = Modifier
                         .background(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -180,9 +185,17 @@ private fun ContentItems(
                                 columnSpan = 1,
                             )
                         },
-                    languageTag = languageTag,
-                    onClick = { contentClick(item) }
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ContentView(
+                        content = item,
+                        modifier = Modifier.weight(1f),
+                        languageTag = languageTag,
+                        onClick = { contentClick(item) }
+                    )
+
+                    trailingContent(item)
+                }
 
                 if (!isLastInGroup) {
                     HorizontalDivider()

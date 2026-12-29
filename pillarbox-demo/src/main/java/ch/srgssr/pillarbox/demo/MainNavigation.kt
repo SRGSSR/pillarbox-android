@@ -12,18 +12,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -60,24 +64,28 @@ import ch.srgssr.pillarbox.demo.shared.ui.NavigationRoutes
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.SearchViewModel
 import ch.srgssr.pillarbox.demo.shared.ui.navigateTopLevel
 import ch.srgssr.pillarbox.demo.shared.ui.settings.AppSettingsViewModel
+import ch.srgssr.pillarbox.demo.ui.downloads.DownloadsHome
 import ch.srgssr.pillarbox.demo.ui.examples.ExamplesHome
 import ch.srgssr.pillarbox.demo.ui.lists.ListsServer
 import ch.srgssr.pillarbox.demo.ui.lists.ListsTitle
 import ch.srgssr.pillarbox.demo.ui.lists.listsNavGraph
+import ch.srgssr.pillarbox.demo.ui.menu.MainMenu
 import ch.srgssr.pillarbox.demo.ui.player.SimplePlayerActivity
 import ch.srgssr.pillarbox.demo.ui.search.SearchHome
 import ch.srgssr.pillarbox.demo.ui.settings.AppSettingsView
 import ch.srgssr.pillarbox.demo.ui.showcases.showcasesNavGraph
 import ch.srgssr.pillarbox.demo.ui.theme.PillarboxTheme
+import kotlinx.coroutines.launch
 
 private val bottomNavItems =
-    listOf(HomeDestination.Examples, HomeDestination.Showcases, HomeDestination.Lists, HomeDestination.Search, HomeDestination.Settings)
+    listOf(HomeDestination.Examples, HomeDestination.Showcases, HomeDestination.Lists, HomeDestination.Search, HomeDestination.Downloads)
+private val titledDestinations = bottomNavItems + HomeDestination.Settings
 private val topLevelRoutes = listOf(
     NavigationRoutes.HomeSamples,
     NavigationRoutes.ShowcaseList,
     NavigationRoutes.ContentLists,
     NavigationRoutes.SearchHome,
-    NavigationRoutes.SettingsHome,
+    NavigationRoutes.DownloadsHome,
 )
 
 /**
@@ -95,82 +103,104 @@ fun MainNavigation() {
     var listsBuName by rememberSaveable { mutableStateOf(Bu.RTS.name) }
     val listsBu = Bu(listsBuName)
 
-    Scaffold(
-        topBar = {
-            currentDestination?.let {
-                TopAppBar(
-                    title = {
-                        if (currentDestination.hasRoute<NavigationRoutes.ContentLists>()) {
-                            ListsTitle(
-                                bu = listsBu,
-                                server = listsServer,
-                                onBuSelected = { listsBuName = it.name },
-                                onServerSelected = { listsServer = it },
-                            )
-                        } else {
-                            Text(text = stringResource(id = currentDestination.getLabelResId()))
-                        }
-                    },
-                    navigationIcon = {
-                        if (topLevelRoutes.none { currentDestination.hasRoute(it::class) }) {
-                            IconButton(onClick = navController::navigateUp) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.navigate_up)
-                                )
-                            }
-                        }
-                    },
-                )
-            }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val coroutineScope = rememberCoroutineScope()
+
+    ModalNavigationDrawer(
+        drawerContent = {
+            MainMenu(
+                onSettingsClick = {
+                    coroutineScope.launch { drawerState.close() }
+                    navController.navigate(NavigationRoutes.SettingsHome) {
+                        launchSingleTop = true
+                    }
+                },
+            )
         },
-        bottomBar = {
-            DemoBottomNavigation(navController = navController, currentDestination = currentDestination)
-        }
-    ) { innerPadding ->
-        val context = LocalContext.current
-        val listsIlRepository = remember(listsServer) {
-            PlayerModule.createIlRepository(context, listsServer.host)
-        }
-
-        NavHost(
-            navController = navController,
-            startDestination = NavigationRoutes.HomeSamples,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .displayCutoutPadding(),
-        ) {
-            composable<NavigationRoutes.HomeSamples>(DemoPageView("home", listOf("app", "pillarbox", "examples"))) {
-                ExamplesHome()
-            }
-
-            navigation<NavigationRoutes.HomeShowcases>(NavigationRoutes.ShowcaseList) {
-                showcasesNavGraph(navController)
-            }
-
-            navigation<NavigationRoutes.HomeLists>(NavigationRoutes.ContentLists) {
-                listsNavGraph(navController, listsIlRepository, listsServer, listsBu)
-            }
-
-            composable<NavigationRoutes.SettingsHome>(DemoPageView("home", listOf("app", "pillarbox", "settings"))) {
-                val appSettingsViewModel: AppSettingsViewModel = viewModel(factory = AppSettingsViewModel.Factory())
-
-                AppSettingsView(appSettingsViewModel)
-            }
-
-            composable<NavigationRoutes.SearchHome>(DemoPageView("home", listOf("app", "pillarbox", "search"))) {
-                val ilRepository = PlayerModule.createIlRepository(context)
-                val viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory(ilRepository))
-                SearchHome(searchViewModel = viewModel) {
-                    val item = DemoItem.URN(
-                        title = it.title,
-                        urn = it.urn,
-                        description = it.description,
-                        imageUri = it.imageUrl.decorated(width = ImageWidth.W480),
+        drawerState = drawerState,
+        gesturesEnabled = drawerState.isOpen,
+    ) {
+        Scaffold(
+            topBar = {
+                currentDestination?.let {
+                    TopAppBar(
+                        title = {
+                            if (currentDestination.hasRoute<NavigationRoutes.ContentLists>()) {
+                                ListsTitle(
+                                    bu = listsBu,
+                                    server = listsServer,
+                                    onBuSelected = { listsBuName = it.name },
+                                    onServerSelected = { listsServer = it },
+                                )
+                            } else {
+                                Text(text = stringResource(id = currentDestination.getLabelResId()))
+                            }
+                        },
+                        navigationIcon = {
+                            if (topLevelRoutes.none { currentDestination.hasRoute(it::class) }) {
+                                IconButton(onClick = navController::navigateUp) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(R.string.navigate_up)
+                                    )
+                                }
+                            }
+                        },
                     )
+                }
+            },
+            bottomBar = {
+                DemoBottomNavigation(navController = navController, currentDestination = currentDestination)
+            }
+        ) { innerPadding ->
+            val context = LocalContext.current
+            val listsIlRepository = remember(listsServer) {
+                PlayerModule.createIlRepository(context, listsServer.host)
+            }
 
-                    SimplePlayerActivity.startActivity(context, item)
+            NavHost(
+                navController = navController,
+                startDestination = NavigationRoutes.HomeSamples,
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .displayCutoutPadding(),
+            ) {
+                composable<NavigationRoutes.HomeSamples>(DemoPageView("home", listOf("app", "pillarbox", "examples"))) {
+                    ExamplesHome()
+                }
+
+                navigation<NavigationRoutes.HomeShowcases>(NavigationRoutes.ShowcaseList) {
+                    showcasesNavGraph(navController)
+                }
+
+                navigation<NavigationRoutes.HomeLists>(NavigationRoutes.ContentLists) {
+                    listsNavGraph(navController, listsIlRepository, listsServer, listsBu)
+                }
+
+                composable<NavigationRoutes.SettingsHome>(DemoPageView("home", listOf("app", "pillarbox", "settings"))) {
+                    val appSettingsViewModel: AppSettingsViewModel = viewModel(factory = AppSettingsViewModel.Factory())
+
+                    AppSettingsView(appSettingsViewModel)
+                }
+
+                composable<NavigationRoutes.DownloadsHome>(DemoPageView("home", listOf("app", "pillarbox", "downloads"))) {
+                    DownloadsHome()
+                }
+
+                composable<NavigationRoutes.SearchHome>(DemoPageView("home", listOf("app", "pillarbox", "search"))) {
+                    val ilRepository = PlayerModule.createIlRepository(context)
+                    val viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory(ilRepository))
+                    SearchHome(searchViewModel = viewModel) {
+                        val item = DemoItem.URN(
+                            title = it.title,
+                            urn = it.urn,
+                            description = it.description,
+                            imageUri = it.imageUrl.decorated(width = ImageWidth.W480),
+                        )
+
+                        SimplePlayerActivity.startActivity(context, item)
+                    }
                 }
             }
         }
@@ -287,7 +317,7 @@ private fun DemoBottomNavigationPreview() {
 }
 
 private fun NavDestination.getLabelResId(): Int {
-    val navItem: HomeDestination? = bottomNavItems.firstOrNull { destination ->
+    val navItem: HomeDestination? = titledDestinations.firstOrNull { destination ->
         hierarchy.any { it.hasRoute(destination.route::class) }
     }
     return navItem?.labelResId ?: ResourcesCompat.ID_NULL
