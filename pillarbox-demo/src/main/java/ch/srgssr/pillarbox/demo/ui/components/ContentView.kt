@@ -4,10 +4,22 @@
  */
 package ch.srgssr.pillarbox.demo.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import ch.srg.dataProvider.integrationlayer.data.ImageUrl
 import ch.srg.dataProvider.integrationlayer.data.remote.Channel
@@ -22,7 +34,11 @@ import ch.srgssr.pillarbox.demo.shared.R
 import ch.srgssr.pillarbox.demo.shared.ui.integrationLayer.data.Content
 import ch.srgssr.pillarbox.demo.shared.ui.rememberIsTouchExplorationEnabled
 import ch.srgssr.pillarbox.demo.ui.theme.PillarboxTheme
+import ch.srgssr.pillarbox.demo.ui.theme.paddings
+import java.text.DateFormat
+import java.util.Calendar
 import java.util.Date
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -81,23 +97,66 @@ private fun MediaView(
 ) {
     val isTouchExplorationEnabled = rememberIsTouchExplorationEnabled()
     val mediaTypeIcon = when (content.mediaType) {
-        MediaType.AUDIO -> if (isTouchExplorationEnabled) "${stringResource(R.string.audio_content)} -" else "🎧"
-        MediaType.VIDEO -> if (isTouchExplorationEnabled) "${stringResource(R.string.video_content)} -" else "🎬"
+        MediaType.AUDIO -> if (isTouchExplorationEnabled) stringResource(R.string.audio_content) else "🎧"
+        MediaType.VIDEO -> if (isTouchExplorationEnabled) stringResource(R.string.video_content) else "🎬"
     }
-    val subtitlePrefix = if (content.showTitle != null) {
-        "${content.showTitle} - "
-    } else {
-        ""
-    }
+    val date = formatMediaDate(content.publicationDate)
     val duration = stringResource(R.string.duration, content.duration)
+    val subtitle = listOfNotNull(mediaTypeIcon, content.showTitle, date, duration).joinToString(separator = " | ")
+    val localeList = languageTag?.let { LocaleList(Locale(it)) }
 
-    DemoListItemView(
-        title = content.title,
-        modifier = modifier,
-        subtitle = "$mediaTypeIcon $subtitlePrefix ${content.date} - $duration",
-        languageTag = languageTag,
-        onClick = onClick
-    )
+    Column(
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .minimumInteractiveComponentSize()
+            .padding(
+                horizontal = MaterialTheme.paddings.baseline,
+                vertical = MaterialTheme.paddings.small,
+            ),
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(localeList = localeList)) {
+                    append(content.title)
+                }
+            },
+            color = if (content.isAvailable) Color.Unspecified else MaterialTheme.colorScheme.outline,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(localeList = localeList)) {
+                    append(subtitle)
+                }
+            },
+            modifier = Modifier.padding(top = MaterialTheme.paddings.micro),
+            color = MaterialTheme.colorScheme.outline,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/**
+ * Formats [date] like the iOS demo: "Today", "Yesterday", "Tomorrow" or a long date, in the Swiss time zone.
+ */
+@Composable
+private fun formatMediaDate(date: Date): String {
+    val timeZone = TimeZone.getTimeZone("Europe/Zurich")
+    val mediaDay = Calendar.getInstance(timeZone).apply { time = date }
+    val today = Calendar.getInstance(timeZone)
+    val dayOffset = if (mediaDay.get(Calendar.YEAR) == today.get(Calendar.YEAR)) {
+        mediaDay.get(Calendar.DAY_OF_YEAR) - today.get(Calendar.DAY_OF_YEAR)
+    } else {
+        null
+    }
+
+    return when (dayOffset) {
+        0 -> stringResource(R.string.today)
+        -1 -> stringResource(R.string.yesterday)
+        1 -> stringResource(R.string.tomorrow)
+        else -> DateFormat.getDateInstance(DateFormat.LONG).apply { this.timeZone = timeZone }.format(date)
+    }
 }
 
 @Composable
